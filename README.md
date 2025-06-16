@@ -1,9 +1,9 @@
-#SnkPk API
+# SnkPk API
 This is a FastAPI snack-pack/sneak-peak API for providing common API endpoints for use with multiple deployment targets. It includes:
     - Basic User authentication
     - Basic User management
 
-##At first use:
+### At first use:
 1. Install docker, make sure it can run without root
 2. Build image: `make build`
 3. Bring up containers: `make up`
@@ -14,7 +14,7 @@ This is a FastAPI snack-pack/sneak-peak API for providing common API endpoints f
     - bash to container: `make api-bash`
     - run script: `python scripts/create_admin.py`
 
-##Creating db migrations:
+### Creating db migrations:
 1. Define model in `app/models.py`
 2. Generate migration: `alembic revision --autogenerate`
  --- OR --
