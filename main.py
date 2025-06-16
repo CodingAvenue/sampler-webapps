@@ -1,17 +1,23 @@
 from fastapi import FastAPI, Depends, HTTPException, status, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import Annotated
+from typing import Annotated, List
 
 from datetime import timedelta
 
-from app.user_auth import (
+from sqlalchemy.orm import Session
+
+from app.schemas import (
     User,
+)
+from app import models # To query User ORM model
+from app.database import get_db # Dependency to get DB session
+from app.user_auth import (
     get_current_active_user,
     create_access_token,
     verify_password,
-    get_user,
-    fake_users_db, # For demonstration, still imported here
+    # get_user and fake_users_db removed as we now use the database
+    get_user_from_db, # Import the database-aware user fetching function
     ACCESS_TOKEN_EXPIRE_MINUTES,
     ACCESS_TOKEN_COOKIE_NAME,
 )
@@ -46,24 +52,26 @@ app.add_middleware(
 @app.post("/token", tags=["Authentication"])
 async def login_for_access_token(
     response: Response,
-    login_request: LoginRequest
+    login_request: LoginRequest,
+    db: Session = Depends(get_db) # Inject database session
 ):
     """
     Login endpoint. Takes username and password from a JSON request body.
     If credentials are correct, it creates a JWT and sets it
     in an HTTP-only cookie in the response.
     """
-    user = get_user(fake_users_db, login_request.username)
-    if not user or not verify_password(login_request.password, user.hashed_password):
+    # Fetch user from the database
+    user_orm = get_user_from_db(db, login_request.username)
+
+    if not user_orm or not verify_password(login_request.password, user_orm.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
-
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
-        data={"sub": user.username}, expires_delta=access_token_expires
+        data={"sub": user_orm.username}, expires_delta=access_token_expires
     )
 
     # Set the token in an HTTP-Only cookie
@@ -97,21 +105,20 @@ async def read_users_me(
     """
     return current_user
 
-@app.get("/users", response_model=list[User], tags=["Users"])
+@app.get("/users", response_model=List[User], tags=["Users"])
 async def read_users(
-    current_user: Annotated[User, Depends(get_current_active_user)]
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    db: Session = Depends(get_db) # Inject database session
 ):
     """
     Retrieve all users.
     Only accessible by authenticated and active users.
     This endpoint demonstrates returning a list of users,
     ensuring sensitive information like passwords is not exposed.
+    FastAPI will automatically convert ORM models to Pydantic schemas.
     """
-    users_list = []
-    for user_data_in_db in fake_users_db.values():
-        # Convert each user dictionary from the DB to a User model instance
-        users_list.append(User(**user_data_in_db))
-    return users_list
+    db_users = db.query(models.User).all()
+    return db_users
 
 @app.get("/", tags=["Root"])
 async def read_root():
@@ -122,8 +129,5 @@ async def read_root():
         "message": "Welcome to the FastAPI HTTP-Only Cookie Auth API!",
         "docs_url": app.docs_url, # Use app.docs_url to be dynamic
         "description": "Navigate to /docs to try the interactive API documentation.",
-        "test_user": {
-            "username": "john.doe",
-            "password": "secretpassword"
-        }
+        # "test_user" info removed as fake_users_db is no longer used.
     }
