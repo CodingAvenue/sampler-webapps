@@ -11,7 +11,7 @@ if project_root not in sys.path:
 
 # --- Application Imports ---
 # Import necessary components from your application
-from app.database import SessionLocal, engine, Base # For DB session and potentially table creation
+from app.database import SessionLocal              # For DB session
 from app.models import User as UserModel           # Your SQLAlchemy User model
 from app.user_auth import pwd_context              # For password hashing
 
