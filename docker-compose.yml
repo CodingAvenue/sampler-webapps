@@ -5,11 +5,11 @@ services:
     ports:
       - "5432:5432"
     environment:
-      - DB_PORT=5432
-      - DB_HOST=db
-      - DB_NAME=snkpkdb
-      - DB_USER=snkpk
-      - DB_PASSWORD=dbpassW7z1P4qX
+      - POSTGRES_PORT=5432
+      - POSTGRES_HOST=db
+      - POSTGRES_DB=snkpkdb
+      - POSTGRES_USER=snkpk
+      - POSTGRES_PASSWORD=dbpassW7z1P4qX
 
   web:
     container_name: snkpkapi
@@ -19,10 +19,10 @@ services:
     volumes:
      - .:/app
     environment:
-      - DB_PORT=5432
-      - DB_HOST=db
-      - DB_NAME=snkpkdb
-      - DB_USER=snkpk
-      - DB_PASSWORD=dbpassW7z1P4qX
+      - POSTGRES_PORT=5432
+      - POSTGRES_HOST=db
+      - POSTGRES_DB=snkpkdb
+      - POSTGRES_USER=snkpk
+      - POSTGRES_PASSWORD=dbpassW7z1P4qX
     depends_on:
       - db

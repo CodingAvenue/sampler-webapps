@@ -1,5 +1,13 @@
 from pydantic import BaseModel, EmailStr
 from typing import Optional
+import enum
+
+# --- Role Enum ---
+class UserRole(str, enum.Enum):
+    """Enumeration for user roles."""
+    SUPER_ADMIN = "Super Admin"
+    ADMIN = "Admin"
+    USER = "User"
 
 # --- User Schemas ---
 
@@ -11,6 +19,7 @@ class UserBase(BaseModel):
     email: Optional[EmailStr] = None
     full_name: Optional[str] = None
     disabled: Optional[bool] = None
+    role: UserRole = UserRole.USER  # Default role is User
 
 class UserCreate(UserBase):
     """

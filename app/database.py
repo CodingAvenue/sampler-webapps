@@ -8,11 +8,11 @@ import os
 # For simplicity here, we're defining them directly, but with placeholders
 # for environment variable lookup as a best practice.
 
-DB_USER = os.getenv("DB_USER", "snkpk")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "dbpassW7z1P4qX")
-DB_HOST = os.getenv("DB_HOST", "db")
-DB_PORT = os.getenv("DB_PORT", "5432")
-DB_NAME = os.getenv("DB_NAME", "snkpkdb")
+DB_USER = os.getenv("POSTGRES_USER", "snkpk")
+DB_PASSWORD = os.getenv("POSTGRES_PASSWORD", "dbpassW7z1P4qX")
+DB_HOST = os.getenv("POSTGRES_HOST", "db")
+DB_PORT = os.getenv("POSTGRES_PORT", "5432")
+DB_NAME = os.getenv("POSTGRES_DB", "snkpkdb")
 
 # PostgreSQL connection URL
 # Format: postgresql://user:password@host:port/dbname

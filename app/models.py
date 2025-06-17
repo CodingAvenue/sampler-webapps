@@ -1,6 +1,8 @@
 # app/models.py
-from sqlalchemy import Boolean, Column, Integer, String
+from sqlalchemy import Boolean, Column, Integer, String, Enum as DBEnum
 from .database import Base # Import Base from your database.py
+from app.schemas import UserRole # Import the UserRole enum
+
 
 class User(Base):
     __tablename__ = "users"
@@ -11,3 +13,4 @@ class User(Base):
     full_name = Column(String, nullable=True)
     hashed_password = Column(String, nullable=False)
     disabled = Column(Boolean, default=False)
+    role = Column(DBEnum(UserRole), nullable=False, default=UserRole.USER)
