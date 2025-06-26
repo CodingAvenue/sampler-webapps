@@ -1,8 +1,8 @@
 """empty message
 
-Revision ID: 0294e2cb7bc0
+Revision ID: 71e1d4627196
 Revises: 
-Create Date: 2025-06-16 07:42:34.111168
+Create Date: 2025-06-23 09:06:54.174490
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '0294e2cb7bc0'
+revision: str = '71e1d4627196'
 down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -29,6 +29,7 @@ def upgrade() -> None:
     sa.Column('hashed_password', sa.String(), nullable=False),
     sa.Column('disabled', sa.Boolean(), nullable=True),
     sa.Column('role', sa.Enum('SUPER_ADMIN', 'ADMIN', 'USER', name='userrole'), nullable=False),
+    sa.Column('deleted_at', sa.DateTime(), nullable=True),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_users_email'), 'users', ['email'], unique=True)

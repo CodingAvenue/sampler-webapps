@@ -40,7 +40,10 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     return encoded_jwt
 
 def get_user_from_db(db: Session, username: str) -> Optional[models.User]:
-    return db.query(models.User).filter(models.User.username == username).first()
+    return db.query(models.User).filter(
+        models.User.username == username,
+        models.User.deleted_at.is_(None)
+    ).first()
 
 # This is the primary get_current_user function, now solely using the database.
 async def get_current_user(

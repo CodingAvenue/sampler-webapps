@@ -1,6 +1,7 @@
 from pydantic import BaseModel, EmailStr
 from typing import Optional
 import enum
+from datetime import datetime
 
 # --- Role Enum ---
 class UserRole(str, enum.Enum):
@@ -20,6 +21,7 @@ class UserBase(BaseModel):
     full_name: Optional[str] = None
     disabled: Optional[bool] = None
     role: UserRole = UserRole.USER  # Default role is User
+    deleted_at: Optional[datetime] = None
 
 class UserCreate(UserBase):
     """
