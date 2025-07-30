@@ -1,0 +1,44 @@
+---
+import HeaderIsland from '../islands/header/HeaderIsland.jsx'; // Corrected import name
+import UserManagementTable from '../islands/user-management/UserManagement.jsx';
+---
+
+<div class="user-management-page-container">
+  {/* Use the React component, ensuring it's client-side rendered */}
+  <HeaderIsland client:only="react"/>
+
+  <main class="main-content">
+    <h1>User Management</h1>
+    <UserManagementTable client:load />
+  </main>
+</div>
+
+<style>
+  .user-management-page-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    font-family: Inter, Roboto, 'Helvetica Neue', 'Arial Nova', 'Nimbus Sans', Arial, sans-serif;
+    background-color: #f0f2f5; /* A light, neutral background */
+  }
+
+  .main-content {
+    flex-grow: 1;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .main-content h1 {
+    color: #333;
+    margin-bottom: 1rem;
+    font-size: 2rem;
+  }
+
+  .main-content p {
+    color: #555;
+    font-size: 1.1rem;
+    line-height: 1.6;
+  }
+</style>

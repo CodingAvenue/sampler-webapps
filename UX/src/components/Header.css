@@ -1,0 +1,39 @@
+.header-bar {
+    background-color: #2c3e50; /* A deep blue for the header */
+    color: white;
+    padding: 1rem 1.5rem;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    width: 100%;
+    box-sizing: border-box;
+  }
+  
+  .header-content {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end; /* Pushes children to the right */
+    max-width: 1200px; /* Optional: constrain width for very wide screens */
+    margin: 0 auto; /* Center content if max-width is used */
+  }
+  
+  .username {
+    font-weight: 600;
+    font-size: 1.1rem;
+    /* margin-left is no longer needed here as order is changed */
+  }
+  
+  .logout-button {
+    background-color: #e74c3c; /* A distinct red for logout */
+    color: white;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 500;
+    margin-left: 1rem; /* Space between username and logout button */
+    transition: background-color 0.2s ease-in-out;
+  }
+  
+  .logout-button:hover {
+    background-color: #c0392b; /* Darker red on hover */
+  }
