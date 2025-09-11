@@ -1,0 +1,49 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import LoginPage from '@/views/LoginPage.vue'
+import ReadabilityTesterPage from '@/views/ReadabilityTesterPage.vue'
+import UserManagementPage from '@/views/UserManagementPage.vue'
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    {
+      path: '/',
+      name: 'home',
+      component: ReadabilityTesterPage,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/login',
+      name: 'login',
+      component: LoginPage
+    },
+    {
+      path: '/users',
+      name: 'users',
+      component: UserManagementPage,
+      meta: { requiresAuth: true, requiresAdmin: true }
+    }
+  ]
+})
+
+router.beforeEach((to, from, next) => {
+  const authStore = useAuthStore();
+  const isAuthenticated = authStore.isAuthenticated;
+
+  if (to.meta.requiresAuth && !isAuthenticated) {
+    return next({ name: 'login' });
+  }
+
+  if (to.name === 'login' && isAuthenticated) {
+    return next({ name: 'home' });
+  }
+
+  if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    return next({ name: 'home' });
+  }
+
+  next();
+});
+
+export default router

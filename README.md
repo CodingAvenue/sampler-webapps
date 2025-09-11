@@ -1,8 +1,19 @@
-# Sampler Web APP
-Aims for fast, minimal deploy
+# WhiteLabel
 
-## UX directory
-User experience, Astro + ReactJS
+White-label app for customizing to user preference
 
-## API directory
-API, FastAPI
+Status: User management and authentication working
+
+# TeachKit
+
+EdTech tools to help teachers:
+
+    - measure readability of educational content
+    - generate tests based on content
+    - link tests to learning objectives
+
+Status:
+    - User authentication and management working
+    - Readability testing: in progress, for testing
+    - Test generation: backlog
+    - Link tests to learning objectives: backlog

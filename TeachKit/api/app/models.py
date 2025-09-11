@@ -1,0 +1,42 @@
+from sqlalchemy import Boolean, Column, Integer, String, DateTime, Text, Float, ForeignKey
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
+from .database import Base
+
+# This is the User model, representing a user in the database
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String, unique=True, index=True)
+    email = Column(String, unique=True, index=True)
+    hashed_password = Column(String)
+    is_admin = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    # Relationship to TextSubmission. 'back_populates' links the relationship in both directions.
+    submissions = relationship("TextSubmission", back_populates="user")
+
+# This is the Text Submission model to store readability scores
+class TextSubmission(Base):
+    __tablename__ = "text_submissions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    text_content = Column(Text, nullable=False)
+    
+    # Readability scores
+    flesch_kincaid_grade = Column(Float, nullable=True)
+    flesch_reading_ease = Column(Float, nullable=True)
+    gunning_fog_index = Column(Float, nullable=True)
+    automated_readability_index = Column(Float, nullable=True)
+    smog_grade_level = Column(Float, nullable=True)
+    coleman_liau_index = Column(Float, nullable=True)
+    
+    submission_date = Column(DateTime(timezone=True), server_default=func.now())
+    
+    # Foreign Key to link to the User model
+    user_id = Column(Integer, ForeignKey("users.id"))
+    
+    # Relationship to User. 'back_populates' links the relationship in both directions.
+    user = relationship("User", back_populates="submissions")
