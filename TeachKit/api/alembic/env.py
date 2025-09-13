@@ -1,12 +1,21 @@
+import os
+import sys
 from logging.config import fileConfig
+
 from sqlalchemy import engine_from_config, pool
+
 from alembic import context
+
+# Add project root to Python path to allow importing 'app'
+# This is relative to the new location of this file: `alembic/env.py`
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
 from app.database import Base
 from app import models
 
 config = context.config
 
-fileConfig(config.config_file_name)
+config.set_main_option("sqlalchemy.url", os.getenv("DATABASE_URL"))
 
 target_metadata = Base.metadata
 
@@ -21,7 +30,7 @@ def run_migrations_offline():
     with context.begin_transaction():
         context.run_migrations()
 
-def run_migrations_on_the_fly():
+def run_migrations_online():
     connectable = engine_from_config(
         config.get_section(config.config_ini_section),
         prefix="sqlalchemy.",
@@ -35,4 +44,4 @@ def run_migrations_on_the_fly():
 if context.is_offline_mode():
     run_migrations_offline()
 else:
-    run_migrations_on_the_fly()
+    run_migrations_online()

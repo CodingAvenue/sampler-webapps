@@ -1,4 +1,4 @@
-.PHONY: all build up upd down stop logs run-cmd clean
+.PHONY: all build up upd dropdown stop logs run-cmd clean
 
 # Docker Makefile for FastAPI project
 # Use make commands to manage your Docker containers
@@ -21,7 +21,7 @@ upd:
 	docker-compose up -d
 
 # Stop and remove all services
-down:
+dropdown:
 	docker-compose down
 
 # Stop all services
@@ -42,3 +42,16 @@ clean:
 	docker-compose down --rmi all --volumes --remove-orphans
 	docker-compose rm -f -s -v
 	docker-compose system prune -a --volumes -f
+
+# Access the psql shell in the database container
+psql-readability:
+	docker-compose exec db psql -U readability_user -d readability_db
+
+# Run initial setup: migrations and admin user creation
+# Usage: make init-setup [user=<username>] [email=<email>] [pass=<password>]
+user ?= admin
+email ?= admin@example.com
+pass ?= changeme
+
+init-setup:
+	docker-compose exec api /bin/bash utils/init_setup.sh $(user) $(email) $(pass)

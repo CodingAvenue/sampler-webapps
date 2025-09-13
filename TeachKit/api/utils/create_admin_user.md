@@ -17,7 +17,7 @@ The script needs to be executed from within the API container to have access to 
 Use the following command, replacing the placeholder values with your desired username, email, and password.
 
 ```bash
-docker-compose exec api python create_admin_user.py --username your_admin_username --email admin@example.com --password your_secure_password
+docker-compose exec api python utils/create_admin_user.py --username your_admin_username --email admin@example.com --password your_secure_password
 ```
 
 #### Example

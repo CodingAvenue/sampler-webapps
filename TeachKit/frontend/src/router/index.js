@@ -23,6 +23,11 @@ const router = createRouter({
       name: 'users',
       component: UserManagementPage,
       meta: { requiresAuth: true, requiresAdmin: true }
+    },
+    // Catch-all route to redirect unknown paths to the home page
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: '/'
     }
   ]
 })

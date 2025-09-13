@@ -14,7 +14,11 @@ const fetchUsers = async () => {
     users.value = fetchedUsers;
     message.value = 'Users fetched successfully.';
   } catch (error) {
-    message.value = 'Failed to fetch users. Access denied or server error.';
+    if (error.response && error.response.status === 401) {
+      authStore.logout();
+    } else {
+      message.value = 'Failed to fetch users. Access denied or server error.';
+    }
   }
 };
 

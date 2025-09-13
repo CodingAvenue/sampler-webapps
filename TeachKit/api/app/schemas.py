@@ -10,7 +10,9 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     password: str
 
-class UserUpdate(UserBase):
+class UserUpdate(BaseModel):
+    username: Optional[str] = None
+    email: Optional[EmailStr] = None
     is_admin: Optional[bool] = None
 
 class UserInDB(UserBase):
@@ -38,7 +40,14 @@ class LoginRequest(BaseModel):
 class TextSubmissionRequest(BaseModel):
     text: str
 
+class ReadabilityScores(BaseModel):
+    flesch_kincaid_grade: float
+    flesch_reading_ease: float
+    gunning_fog_index: float
+    automated_readability_index: float
+    smog_grade_level: float
+    coleman_liau_index: float
+
 class TextSubmissionResponse(BaseModel):
-    score: float
-    algorithm: str
+    scores: ReadabilityScores
     message: str

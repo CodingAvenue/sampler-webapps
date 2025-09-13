@@ -57,6 +57,3 @@ def decode_access_token(token: str):
         return username
     except JWTError:
         return None
-
-```
-

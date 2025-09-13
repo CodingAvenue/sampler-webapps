@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from typing import List
 from .. import models, schemas, auth
 from ..database import get_db
@@ -14,10 +15,15 @@ router = APIRouter(
 @router.post("/", response_model=schemas.UserInDB, status_code=status.HTTP_201_CREATED)
 def create_user(user: schemas.UserCreate, db: Session = Depends(get_db), admin: schemas.UserInDB = Depends(get_current_admin)):
     """Creates a new user (admin access required)."""
-    db_user = db.query(models.User).filter(models.User.username == user.username).first()
-    if db_user:
-        raise HTTPException(status_code=400, detail="Username already registered")
-    
+    existing_user = db.query(models.User).filter(
+        or_(models.User.username == user.username, models.User.email == user.email)
+    ).first()
+    if existing_user:
+        if existing_user.username == user.username:
+            raise HTTPException(status_code=400, detail="Username already registered")
+        else:
+            raise HTTPException(status_code=400, detail="Email already registered")
+
     hashed_password = auth.get_password_hash(user.password)
     db_user = models.User(
         username=user.username,
@@ -48,7 +54,17 @@ def update_user(user_id: int, user: schemas.UserUpdate, db: Session = Depends(ge
     if db_user is None:
         raise HTTPException(status_code=404, detail="User not found")
     
-    for key, value in user.dict(exclude_unset=True).items():
+    update_data = user.dict(exclude_unset=True)
+
+    if 'username' in update_data and update_data['username'] != db_user.username:
+        if db.query(models.User).filter(models.User.username == update_data['username']).first():
+            raise HTTPException(status_code=400, detail="Username already registered")
+
+    if 'email' in update_data and update_data['email'] != db_user.email:
+        if db.query(models.User).filter(models.User.email == update_data['email']).first():
+            raise HTTPException(status_code=400, detail="Email already registered")
+
+    for key, value in update_data.items():
         setattr(db_user, key, value)
     
     db.commit()
