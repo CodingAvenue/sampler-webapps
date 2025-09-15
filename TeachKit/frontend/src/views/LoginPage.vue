@@ -2,12 +2,14 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import ReadabilitySamplerModal from '@/components/ReadabilitySamplerModal.vue';
 
 const authStore = useAuthStore();
 const router = useRouter();
 const username = ref('');
 const password = ref('');
 const message = ref('');
+const showSamplerModal = ref(false);
 
 const handleLogin = async () => {
   try {
@@ -27,6 +29,7 @@ const handleLogin = async () => {
         <img src="@/assets/TeachKit.png" alt="TeachKit branding" />
       </div>
       <div class="form-pane">
+        <button @click="showSamplerModal = true" class="readabilty-sampler-button">Try the Readability Tester</button>
         <h2>Login</h2>
         <form @submit.prevent="handleLogin">
           <div class="form-group">
@@ -42,6 +45,7 @@ const handleLogin = async () => {
         <p v-if="message">{{ message }}</p>
       </div>
     </div>
+    <ReadabilitySamplerModal v-if="showSamplerModal" @close="showSamplerModal = false" />
   </div>
 </template>
 
@@ -87,9 +91,30 @@ const handleLogin = async () => {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  position: relative;
 }
 
 button {
   width: 100%;
+}
+
+.readabilty-sampler-button {
+  position: absolute;
+  top: 2rem;
+  right: 2rem;
+  width: auto;
+  background: transparent;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.readabilty-sampler-button:hover {
+  background: var(--color-primary);
+  color: var(--color-background);
 }
 </style>
