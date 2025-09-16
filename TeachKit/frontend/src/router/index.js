@@ -3,6 +3,7 @@ import { useAuthStore } from '@/stores/auth'
 import LoginPage from '@/views/LoginPage.vue'
 import ReadabilityTesterPage from '@/views/ReadabilityTesterPage.vue'
 import UserManagementPage from '@/views/UserManagementPage.vue'
+import UserProfilePage from '@/views/UserProfilePage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -24,6 +25,12 @@ const router = createRouter({
       component: UserManagementPage,
       meta: { requiresAuth: true, requiresAdmin: true }
     },
+    {
+      path: '/profile',
+      name: 'profile',
+      component: UserProfilePage,
+      meta: { requiresAuth: true }
+    },
     // Catch-all route to redirect unknown paths to the home page
     {
       path: '/:pathMatch(.*)*',
@@ -41,11 +48,11 @@ router.beforeEach((to, from, next) => {
   }
 
   if (to.name === 'login' && isAuthenticated) {
-    return next({ name: 'home' });
+    return next({ name: 'profile' });
   }
 
   if (to.meta.requiresAdmin && !authStore.isAdmin) {
-    return next({ name: 'home' });
+    return next({ name: 'profile' });
   }
 
   next();

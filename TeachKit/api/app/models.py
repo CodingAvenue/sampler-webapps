@@ -16,7 +16,7 @@ class User(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
     # Relationship to TextSubmission. 'back_populates' links the relationship in both directions.
-    submissions = relationship("TextSubmission", back_populates="user")
+    submissions = relationship("TextSubmission", back_populates="user", cascade="all, delete-orphan")
 
 # This is the Text Submission model to store readability scores
 class TextSubmission(Base):
@@ -40,3 +40,20 @@ class TextSubmission(Base):
     
     # Relationship to User. 'back_populates' links the relationship in both directions.
     user = relationship("User", back_populates="submissions")
+
+    # Relationship to Question. When a submission is deleted, its questions are also deleted.
+    questions = relationship("Question", back_populates="submission", cascade="all, delete-orphan")
+
+# This is the Question model to store generated questions for a text submission
+class Question(Base):
+    __tablename__ = "questions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    question_text = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Foreign Key to link to the TextSubmission model
+    text_submission_id = Column(Integer, ForeignKey("text_submissions.id"), nullable=False)
+
+    # Relationship to TextSubmission
+    submission = relationship("TextSubmission", back_populates="questions")

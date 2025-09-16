@@ -77,7 +77,15 @@ const processedScores = computed(() => {
   });
 });
 
+const isSubmitDisabled = computed(() => {
+  return textInput.value.trim().length < 100;
+});
+
 const handleTest = async () => {
+  if (isSubmitDisabled.value) {
+    message.value = 'Please enter at least 100 characters to create a submission and test readability.';
+    return;
+  }
   message.value = 'Calculating scores...';
   scores.value = null;
 
@@ -97,15 +105,15 @@ const handleTest = async () => {
 
 <template>
   <div class="container">
-    <h2>Readability Tester</h2>
+    <h2>Submission Creator & Readability Tester</h2>
 
     <div class="form-group">
       <label for="text-input">Enter text to analyze:</label>
-      <textarea id="text-input" v-model="textInput" rows="10"></textarea>
+      <textarea id="text-input" v-model="textInput" rows="10" placeholder="Enter at least 100 characters of text to analyze..."></textarea>
     </div>
 
-    <button @click="handleTest">
-      Get Readability Scores
+    <button class="create-and-test-btn" @click="handleTest" :disabled="isSubmitDisabled">
+      Create Submission & Test Readability
     </button>
 
     <div v-if="scores" class="results-container">
@@ -175,5 +183,15 @@ const handleTest = async () => {
   height: 100%;
   background-color: var(--color-primary);
   transition: width 0.5s ease-in-out;
+}
+
+.create-and-test-btn {
+  font-size: 1.2rem;
+  padding: 10px 20px;
+}
+
+.create-and-test-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 </style>

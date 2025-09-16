@@ -22,11 +22,10 @@ export const useAuthStore = defineStore('auth', () => {
     router.push({ name: 'login' });
   }
 
-  function checkToken() {
-    // Re-check localStorage to hydrate the store
-    user.value = authService.getCurrentUser();
+  async function checkToken() {
+    // On app load, re-validate the token and fetch fresh user data
+    user.value = await authService.revalidateUser();
   }
 
   return { user, isAuthenticated, isAdmin, login, logout, checkToken };
 });
-

@@ -1,26 +1,39 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
-import { onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 
 const authStore = useAuthStore();
+const isMenuOpen = ref(false);
 
 onMounted(() => {
   // Check for an existing token on app load
   authStore.checkToken();
 });
+
+const handleLogout = () => {
+  authStore.logout();
+  isMenuOpen.value = false;
+};
 </script>
 
 <template>
   <header v-if="authStore.isAuthenticated">
     <div class="wrapper">
       <RouterLink to="/" class="logo">TeachKit</RouterLink>
-      <nav>
-        <RouterLink to="/">Readability Tester</RouterLink>
-        <RouterLink v-if="authStore.isAdmin" to="/users">User Management</RouterLink>
-      </nav>
-      <div class="actions">
-        <button @click="authStore.logout" class="logout">Logout</button>
+      <div class="nav-actions">
+        <button @click="isMenuOpen = !isMenuOpen" class="burger-menu" aria-label="Toggle menu">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+        <div v-if="isMenuOpen" class="dropdown-menu" @mouseleave="isMenuOpen = false">
+          <nav>
+            <RouterLink to="/profile" @click="isMenuOpen = false">Profile</RouterLink>
+            <RouterLink to="/" @click="isMenuOpen = false">New Submission</RouterLink>
+            <RouterLink v-if="authStore.isAdmin" to="/users" @click="isMenuOpen = false">User Management</RouterLink>
+          </nav>
+          <hr />
+          <button @click="handleLogout" class="logout">Logout</button>
+        </div>
       </div>
     </div>
   </header>
@@ -70,13 +83,62 @@ nav a:hover {
   color: var(--color-primary);
 }
 
-.actions {
+.nav-actions {
   display: flex;
   align-items: center;
+  gap: var(--spacing-4);
+  position: relative;
+}
+
+.burger-menu {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+}
+
+.burger-menu svg {
+  color: var(--color-text);
+  transition: color 0.2s;
+}
+
+.burger-menu:hover svg {
+  color: var(--color-primary);
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + var(--spacing-2));
+  right: 0;
+  background-color: var(--color-background);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  padding: var(--spacing-3);
+  z-index: 10;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
   gap: var(--spacing-3);
 }
 
-.login-link {
-  font-weight: 600;
+.dropdown-menu nav {
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.dropdown-menu .logout {
+  background: none;
+  border: none;
+  color: var(--color-text);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0;
+  text-align: left;
+  transition: color 0.2s;
+}
+
+.dropdown-menu .logout:hover {
+  color: var(--color-primary);
 }
 </style>

@@ -51,3 +51,29 @@ class ReadabilityScores(BaseModel):
 class TextSubmissionResponse(BaseModel):
     scores: ReadabilityScores
     message: str
+
+class QuestionBase(BaseModel):
+    question_text: str
+
+class Question(QuestionBase):
+    id: int
+    created_at: datetime
+    text_submission_id: int
+
+    class Config:
+        orm_mode = True
+
+class TextSubmissionDetail(BaseModel):
+    id: int
+    text_content: str
+    submission_date: datetime
+    flesch_kincaid_grade: Optional[float]
+    flesch_reading_ease: Optional[float]
+    gunning_fog_index: Optional[float]
+    automated_readability_index: Optional[float]
+    smog_grade_level: Optional[float]
+    coleman_liau_index: Optional[float]
+    questions: List[Question] = []
+
+    class Config:
+        orm_mode = True

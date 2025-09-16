@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import ReadabilitySamplerModal from '@/components/ReadabilitySamplerModal.vue';
+import AiSamplerModal from '@/components/AiSamplerModal.vue';
 
 const authStore = useAuthStore();
 const router = useRouter();
@@ -10,12 +11,13 @@ const username = ref('');
 const password = ref('');
 const message = ref('');
 const showSamplerModal = ref(false);
+const showAiSamplerModal = ref(false);
 
 const handleLogin = async () => {
   try {
     await authStore.login(username.value, password.value);
     message.value = 'Login successful!';
-    router.push({ name: 'home' });
+    router.push({ name: 'profile' });
   } catch (error) {
     message.value = 'Login failed. Please check your credentials.';
   }
@@ -29,7 +31,10 @@ const handleLogin = async () => {
         <img src="@/assets/TeachKit.png" alt="TeachKit branding" />
       </div>
       <div class="form-pane">
-        <button @click="showSamplerModal = true" class="readabilty-sampler-button">Try the Readability Tester</button>
+        <div class="sampler-buttons">
+          <button @click="showAiSamplerModal = true" class="sampler-button">Try the Question Generator</button>
+          <button @click="showSamplerModal = true" class="sampler-button">Try the Readability Tester</button>
+        </div>
         <h2>Login</h2>
         <form @submit.prevent="handleLogin">
           <div class="form-group">
@@ -46,6 +51,7 @@ const handleLogin = async () => {
       </div>
     </div>
     <ReadabilitySamplerModal v-if="showSamplerModal" @close="showSamplerModal = false" />
+    <AiSamplerModal v-if="showAiSamplerModal" @close="showAiSamplerModal = false" />
   </div>
 </template>
 
@@ -98,22 +104,27 @@ button {
   width: 100%;
 }
 
-.readabilty-sampler-button {
+.sampler-buttons {
   position: absolute;
   top: 2rem;
   right: 2rem;
+  display: flex;
+  gap: 1rem;
+}
+
+.sampler-button {
   width: auto;
   background: transparent;
   color: var(--color-primary);
   border: 1px solid var(--color-primary);
   padding: 0.5rem 1rem;
   font-weight: 600;
-  font-size: 1rem;
+  font-size: 0.9rem;
   cursor: pointer;
   transition: all 0.2s ease-in-out;
 }
 
-.readabilty-sampler-button:hover {
+.sampler-button:hover {
   background: var(--color-primary);
   color: var(--color-background);
 }
