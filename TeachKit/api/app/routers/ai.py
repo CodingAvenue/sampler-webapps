@@ -22,7 +22,7 @@ async def sample_ai_service(
     It can be used to verify the AI service is reachable and operational.
     """
     try:
-        question_texts = await ai_service.generate_questions_from_text(text_request.text)
+        question_texts = await ai_service.generate_questions_from_text(text_request.text, limit=3)
         return question_texts
     except (ConnectionError, ValueError) as e:
         raise HTTPException(

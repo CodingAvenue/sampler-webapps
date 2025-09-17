@@ -1,6 +1,6 @@
 import json
 import httpx
-from typing import List
+from typing import List, Optional
 
 from ..config import settings
 
@@ -8,16 +8,20 @@ AI_API_URL = f"http://{settings.ai_host}:{settings.ai_port}{settings.ai_api_endp
 AI_MODEL = settings.ai_model
 
 
-async def generate_questions_from_text(text: str) -> List[str]:
+async def generate_questions_from_text(text: str, limit: int, focus_words: Optional[List[str]] = None) -> List[str]:
     """
     Calls the external AI service to generate questions for the given text.
     """
     # Increased timeout to handle potentially long-running AI generation
     async with httpx.AsyncClient(timeout=60.0) as client:
         try:
+            focus_prompt_part = ""
+            if focus_words:
+                focus_prompt_part = f" The questions should focus on the following topics or keywords: {', '.join(focus_words)}."
+
             # The prompt is structured to guide the model to return the desired JSON format.
             prompt = (
-                "Based on the following text, generate a list of 3 insightful questions. "
+                f"Based on the following text, generate a list of {limit} insightful questions focusing on {focus_prompt_part} "
                 "Return the output as a JSON object with a single key 'questions' which contains a list of question strings. "
                 f"Text: {text}"
             )

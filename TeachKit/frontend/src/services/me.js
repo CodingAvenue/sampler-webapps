@@ -21,6 +21,46 @@ const meService = {
     }
   },
 
+  async getSubmission(submissionId) {
+    try {
+      const response = await apiClient.get(`/submissions/${submissionId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching submission:', error);
+      throw error;
+    }
+  },
+
+  async getSubmissionQuestions(submissionId) {
+    try {
+      const response = await apiClient.get(`/submissions/${submissionId}/questions`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching submission questions:', error);
+      throw error;
+    }
+  },
+
+  async generateSubmissionQuestions(submissionId, options) {
+    try {
+      const response = await apiClient.post(`/submissions/${submissionId}/questions`, options);
+      return response.data;
+    } catch (error) {
+      console.error('Error generating submission questions:', error);
+      throw error;
+    }
+  },
+
+  async deleteSubmissionQuestion(submissionId, questionId) {
+    try {
+      const response = await apiClient.delete(`/submissions/${submissionId}/questions/${questionId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error deleting submission question:', error);
+      throw error;
+    }
+  },
+
   async deleteSubmission(submissionId) {
     try {
       const response = await apiClient.delete(`/submissions/${submissionId}`);

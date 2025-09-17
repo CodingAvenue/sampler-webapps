@@ -1,7 +1,7 @@
 import textstat
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional, Set
 
 from .. import models, schemas
 from ..database import get_db
@@ -19,6 +19,13 @@ def _calculate_all_scores(text: str) -> dict:
         "smog_grade_level": textstat.smog_index(text),
         "coleman_liau_index": textstat.coleman_liau_index(text),
     }
+
+# Pydantic model for the request body of question generation
+from pydantic import BaseModel, Field
+class QuestionGenerationRequest(BaseModel):
+    limit: int = Field(default=5, gt=0, le=10, description="The total number of questions desired after generation.")
+    focus_words: Optional[List[str]] = Field(default=None, description="A list of words to focus the generated questions on.")
+    locked_question_ids: Optional[Set[int]] = Field(default=None, description="A list of existing question IDs to keep.")
 
 router = APIRouter(
     prefix="/submissions",
@@ -104,31 +111,112 @@ def delete_submission(
     db.commit()
     return
 
-@router.post("/{submission_id}/questions", response_model=List[schemas.Question], status_code=status.HTTP_201_CREATED)
-async def create_questions_for_submission(
+@router.get("/{submission_id}/questions", response_model=List[schemas.Question])
+def get_questions_for_submission(
     submission_id: int,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
 ):
+    """Retrieves all questions for a specific text submission."""
+    # Reuse the logic from get_submission to find and authorize access
+    submission = get_submission(submission_id, db, current_user)
+    return submission.questions
+
+
+@router.delete("/{submission_id}/questions/{question_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_question(
+    submission_id: int,
+    question_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """Deletes a specific question from a submission."""
+    # First, get the submission and verify the current user has access to it.
+    submission = get_submission(submission_id, db, current_user)
+
+    # Find the question within that submission.
+    question = db.query(models.Question).filter(
+        models.Question.id == question_id,
+        models.Question.text_submission_id == submission.id
+    ).first()
+
+    if question is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found on this submission")
+
+    db.delete(question)
+    db.commit()
+    return
+
+@router.post("/{submission_id}/questions", response_model=List[schemas.Question], status_code=status.HTTP_201_CREATED)
+async def create_questions_for_submission(
+    submission_id: int,
+    request_body: QuestionGenerationRequest, # Now accepting a Pydantic model for the body
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
     """
-    Generates questions for a specific text submission using an AI service
-    and saves them to the database. Replaces any existing questions.
+    Generates new questions for a submission while keeping specified 'locked' ones.
+
+   The request body should contain:
+    - `limit`: The total number of questions desired after generation (capped at 10).
+    - `focus_words`: An optional list of words to focus the generated questions on.
+    - `locked_question_ids`: An optional list of existing question IDs to keep.
     """
+
     # Reuse the logic from get_submission to find and authorize access
     submission = get_submission(submission_id, db, current_user)
 
-    try:
-        question_texts = await ai_service.generate_questions_from_text(submission.text_content)
-    except (ConnectionError, ValueError) as e:
+    locked_ids_set = request_body.locked_question_ids if request_body.locked_question_ids else set()
+    questions_to_keep = []
+    questions_to_delete = []
+
+
+
+    # Partition existing questions into ones to keep and ones to delete
+    for q in submission.questions:
+        if q.id in locked_ids_set:
+            questions_to_keep.append(q)
+        else:
+            questions_to_delete.append(q)
+
+    # Validate that all provided locked_question_ids were valid for this submission
+    if len(locked_ids_set) != len(questions_to_keep):
+        found_ids = {q.id for q in questions_to_keep}
+        invalid_ids = locked_ids_set - found_ids
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Failed to generate questions: {e}"
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"The following question IDs are invalid or do not belong to this submission: {list(invalid_ids)}"
         )
 
-    # Overwrite existing questions with the new ones
-    submission.questions = [models.Question(question_text=q_text) for q_text in question_texts]
+    # The desired total number of questions cannot be less than the number of locked questions
+    if request_body.limit < len(questions_to_keep):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"The desired limit ({request_body.limit}) cannot be less than the number of locked questions ({len(questions_to_keep)})."
+        )
 
-    db.add(submission)
+    # Delete questions that are not locked
+    for q in questions_to_delete:
+        db.delete(q)
+
+    num_to_generate = request_body.limit - len(questions_to_keep)
+
+    if num_to_generate > 0:
+        try:
+            question_texts = await ai_service.generate_questions_from_text(
+                 submission.text_content, limit=num_to_generate, focus_words=request_body.focus_words
+
+            )
+            # Create new question objects and add them to the submission
+            for q_text in question_texts:
+                new_question = models.Question(question_text=q_text, text_submission_id=submission.id)
+                db.add(new_question)
+        except (ConnectionError, ValueError) as e:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=f"Failed to generate questions: {e}"
+            )
+
     db.commit()
     db.refresh(submission)
 

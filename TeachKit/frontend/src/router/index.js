@@ -4,6 +4,7 @@ import LoginPage from '@/views/LoginPage.vue'
 import ReadabilityTesterPage from '@/views/ReadabilityTesterPage.vue'
 import UserManagementPage from '@/views/UserManagementPage.vue'
 import UserProfilePage from '@/views/UserProfilePage.vue'
+import QuestionGeneratorPage from '@/views/QuestionGeneratorPage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -29,6 +30,12 @@ const router = createRouter({
       path: '/profile',
       name: 'profile',
       component: UserProfilePage,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/submissions/:id/questions',
+      name: 'submission-questions',
+      component: QuestionGeneratorPage,
       meta: { requiresAuth: true }
     },
     // Catch-all route to redirect unknown paths to the home page
