@@ -13,7 +13,7 @@ const meService = {
 
   async getMySubmissions() {
     try {
-      const response = await apiClient.get(`/users/me/submissions`);
+      const response = await apiClient.get(`/submissions`);
       return response.data;
     } catch (error) {
       console.error('Error fetching user submissions:', error);
@@ -23,7 +23,7 @@ const meService = {
 
   async deleteSubmission(submissionId) {
     try {
-      const response = await apiClient.delete(`/users/me/submissions/${submissionId}`);
+      const response = await apiClient.delete(`/submissions/${submissionId}`);
       return response.data;
     } catch (error) {
       console.error('Error deleting submission:', error);

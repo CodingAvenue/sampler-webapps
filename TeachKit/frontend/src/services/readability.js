@@ -3,7 +3,7 @@ import apiClient from './api';
 const readabilityService = {
   async getReadabilityScore(text) {
     try {
-      const response = await apiClient.post(`/score`, { text: text });
+      const response = await apiClient.post(`/submissions/`, { text: text });
       return response.data;
     } catch (error) {
       console.error('Error getting readability score:', error);
@@ -12,7 +12,7 @@ const readabilityService = {
   },
   async sampleReadabilityScore(text) {
     try {
-      const response = await apiClient.post(`/score/sample`, { text: text });
+      const response = await apiClient.post(`/readability/sample`, { text: text });
       return response.data;
     } catch (error) {
       console.error('Error getting readability score:', error);

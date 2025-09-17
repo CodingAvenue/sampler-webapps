@@ -47,30 +47,6 @@ def read_users_me(current_user: schemas.UserInDB = Depends(get_current_user)):
     """Retrieves details of the currently authenticated user."""
     return current_user
 
-@router.get("/me/submissions", response_model=List[schemas.TextSubmissionDetail])
-def get_my_submissions(current_user: models.User = Depends(get_current_user)):
-    """Retrieves all text submissions for the currently authenticated user."""
-    return current_user.submissions
-
-@router.delete("/me/submissions/{submission_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_my_submission(
-    submission_id: int,
-    db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
-):
-    """Deletes a specific text submission for the currently authenticated user."""
-    submission = db.query(models.TextSubmission).filter(
-        models.TextSubmission.id == submission_id,
-        models.TextSubmission.user_id == current_user.id
-    ).first()
-
-    if submission is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found or you do not have permission to delete it")
-
-    db.delete(submission)
-    db.commit()
-    return
-
 @router.put("/{user_id}", response_model=schemas.UserInDB)
 def update_user(user_id: int, user: schemas.UserUpdate, db: Session = Depends(get_db), admin: schemas.UserInDB = Depends(get_current_admin)):
     """Updates a user's information (admin access required)."""

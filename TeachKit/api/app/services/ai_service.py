@@ -4,7 +4,7 @@ from typing import List
 
 from ..config import settings
 
-AI_API_URL = f"http://{settings.ai_host}:{settings.ai_port}/api/generate"
+AI_API_URL = f"http://{settings.ai_host}:{settings.ai_port}{settings.ai_api_endpoint}"
 AI_MODEL = settings.ai_model
 
 
