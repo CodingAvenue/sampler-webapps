@@ -14,18 +14,22 @@ Generated questions, once accepted and finalized, can be linked to Common Core S
 
 # Future Plans
 
-##### Question Answering
-##### Assessment Taking and Scoring
-##### Roster Management
+#### Question Answering
+#### Assessment Taking and Scoring
+#### Roster Management
 
 -----
 
 # Setting up and deploy
 
 ## api
+FastAPI Python API framework. 
 
-FastAPI Python API framework. To run, `cd` to directory and execute: `make up`
+- To run, `cd` to directory and execute: `make up`
+- To create the initial admin account: `make init-setup`
+- To setup AI connections, edit .env file
 
 ## frontend
+Vue3 Javascript frontend framework.
 
-Vue3 Javascript frontend framework. To run, `cd` to directory and execute: `npm run dev`
+- To run, `cd` to directory and execute: `npm run dev`
