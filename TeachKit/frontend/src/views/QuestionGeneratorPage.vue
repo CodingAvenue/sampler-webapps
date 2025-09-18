@@ -15,6 +15,17 @@ const message = ref('');
 const numQuestions = ref(5);
 const keywords = ref('');
 const lockedQuestionIds = ref(new Set());
+const selectedGradeLevel = ref(null);
+
+const gradeLevelOptions = [
+  { label: 'Any', value: null },
+  { label: 'Starter - 1st Grade', value: 'starter-1' },
+  { label: '2nd - 3rd Grade', value: '2-3' },
+  { label: '4th - 6th Grade', value: '4-6' },
+  { label: '7th - 8th Grade', value: '7-8' },
+  { label: '9th - 10th Grade', value: '9-10' },
+  { label: '11th - 12th Grade', value: '11-12' },
+];
 
 const questionsLimit = 10;
 const remainingQuestions = computed(() => questionsLimit - questions.value.length);
@@ -79,8 +90,11 @@ const handleGenerateQuestions = async () => {
     const generationOptions = {
       limit: numQuestions.value,
       focus_words: keywords.value ? keywords.value.split(',').map((k) => k.trim()).filter((k) => k) : [],
-      locked_question_ids: Array.from(lockedQuestionIds.value)
+      locked_question_ids: Array.from(lockedQuestionIds.value),
     };
+    if (selectedGradeLevel.value) {
+      generationOptions.grade_level = selectedGradeLevel.value;
+    }
     const response = await meService.generateSubmissionQuestions(submission.value.id, generationOptions);
     // Replace unlocked questions with the new set, keeping the locked ones.
     questions.value = [...lockedQuestions, ...response];
@@ -153,6 +167,14 @@ const handleDeleteQuestion = async (questionId) => {
           <div class="form-group">
             <label for="num-questions">Number of Questions to Generate:</label>
             <input type="number" id="num-questions" v-model.number="numQuestions" min="1" :max="remainingQuestions" />
+          </div>
+          <div class="form-group">
+            <label for="grade-level">Grade Level Target:</label>
+            <select id="grade-level" v-model="selectedGradeLevel">
+              <option v-for="option in gradeLevelOptions" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
           </div>
           <div class="form-group">
             <label for="keywords">Keywords (comma-separated):</label>
@@ -243,7 +265,8 @@ const handleDeleteQuestion = async (questionId) => {
   margin-bottom: 0.5rem;
 }
 
-.form-group input {
+.form-group input,
+.form-group select {
   padding: 8px;
   border: 1px solid #ccc;
   border-radius: var(--border-radius);

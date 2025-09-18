@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 class QuestionGenerationRequest(BaseModel):
     limit: int = Field(default=5, gt=0, le=10, description="The total number of questions desired after generation.")
     focus_words: Optional[List[str]] = Field(default=None, description="A list of words to focus the generated questions on.")
+    grade_level: Optional[str] = Field(default=None, description="The desired reading grade level for the questions (e.g., '5th grade').")
     locked_question_ids: Optional[Set[int]] = Field(default=None, description="A list of existing question IDs to keep.")
 
 router = APIRouter(
@@ -160,6 +161,7 @@ async def create_questions_for_submission(
    The request body should contain:
     - `limit`: The total number of questions desired after generation (capped at 10).
     - `focus_words`: An optional list of words to focus the generated questions on.
+    - `grade_level`: An optional reading grade level for the questions (e.g., '5th grade').
     - `locked_question_ids`: An optional list of existing question IDs to keep.
     """
 
@@ -204,8 +206,10 @@ async def create_questions_for_submission(
     if num_to_generate > 0:
         try:
             question_texts = await ai_service.generate_questions_from_text(
-                 submission.text_content, limit=num_to_generate, focus_words=request_body.focus_words
-
+                submission.text_content,
+                limit=num_to_generate,
+                focus_words=request_body.focus_words,
+                grade_level=request_body.grade_level
             )
             # Create new question objects and add them to the submission
             for q_text in question_texts:

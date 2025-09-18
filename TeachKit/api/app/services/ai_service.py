@@ -8,21 +8,26 @@ AI_API_URL = f"http://{settings.ai_host}:{settings.ai_port}{settings.ai_api_endp
 AI_MODEL = settings.ai_model
 
 
-async def generate_questions_from_text(text: str, limit: int, focus_words: Optional[List[str]] = None) -> List[str]:
+async def generate_questions_from_text(text: str, limit: int, focus_words: Optional[List[str]] = None, grade_level: Optional[str] = None) -> List[str]:
     """
     Calls the external AI service to generate questions for the given text.
     """
     # Increased timeout to handle potentially long-running AI generation
     async with httpx.AsyncClient(timeout=60.0) as client:
         try:
-            focus_prompt_part = ""
+            # Build prompt constraints
+            grade_level_constraint = ''
+            focus_word_constraint = ''
+
             if focus_words:
-                focus_prompt_part = f" The questions should focus on the following topics or keywords: {', '.join(focus_words)}."
+                focus_word_constraint = f"Focus on: {', '.join(focus_words)}."
+            if grade_level:
+                grade_level_constraint = f"for students in grade {grade_level}"
 
             # The prompt is structured to guide the model to return the desired JSON format.
             prompt = (
-                f"Based on the following text, generate a list of {limit} insightful questions focusing on {focus_prompt_part} "
-                "Return the output as a JSON object with a single key 'questions' which contains a list of question strings. "
+                f"Based on the following text, list {limit} insightful questions {grade_level_constraint}. {focus_word_constraint} "
+                "Return only a JSON object with a single key 'questions' which contains list of questions as an array. "
                 f"Text: {text}"
             )
 
