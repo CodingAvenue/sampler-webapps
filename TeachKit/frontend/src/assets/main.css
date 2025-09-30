@@ -207,3 +207,49 @@ tbody tr:last-child td {
   border-bottom: none;
 }
 
+@media (max-width: 768px) {
+  #app {
+    padding: var(--spacing-3);
+  }
+
+  h2 {
+    font-size: 1.3rem;
+  }
+
+  h3 {
+    font-size: 1.1rem;
+  }
+
+  table, thead, tbody, th, td, tr {
+    display: block;
+  }
+
+  thead tr {
+    position: absolute;
+    top: -9999px;
+    left: -9999px;
+  }
+
+  tr {
+    border: 1px solid var(--color-border);
+    margin-bottom: var(--spacing-3);
+  }
+
+  td {
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+    position: relative;
+    padding-left: 50%;
+  }
+
+  td:before {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 45%;
+    padding-right: 10px;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+}
+

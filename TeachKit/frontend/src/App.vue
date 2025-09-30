@@ -22,6 +22,12 @@ const handleLogout = () => {
     <div class="wrapper">
       <RouterLink to="/" class="logo">TeachKit</RouterLink>
       <div class="nav-actions">
+        <nav>
+          <RouterLink to="/profile">Profile</RouterLink>
+          <RouterLink to="/">New Submission</RouterLink>
+          <RouterLink v-if="authStore.isAdmin" to="/users">User Management</RouterLink>
+          <button @click="handleLogout" class="logout">Logout</button>
+        </nav>
         <button @click="isMenuOpen = !isMenuOpen" class="burger-menu" aria-label="Toggle menu">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
         </button>
@@ -29,7 +35,6 @@ const handleLogout = () => {
           <nav>
             <RouterLink to="/profile" @click="isMenuOpen = false">Profile</RouterLink>
             <RouterLink to="/" @click="isMenuOpen = false">New Submission</RouterLink>
-            <RouterLink v-if="authStore.isAdmin" to="/users" @click="isMenuOpen = false">User Management</RouterLink>
           </nav>
           <hr />
           <button @click="handleLogout" class="logout">Logout</button>
@@ -64,10 +69,16 @@ header {
 }
 
 nav {
-  display: flex;
+  display: none;
   gap: var(--spacing-4);
   font-size: 1rem;
 }
+.nav-actions nav {
+  display: none;
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
 
 nav a.router-link-exact-active {
   color: var(--color-primary);
@@ -123,22 +134,48 @@ nav a:hover {
 }
 
 .dropdown-menu nav {
+  display: flex;
   flex-direction: column;
   gap: var(--spacing-3);
 }
 
 .dropdown-menu .logout {
-  background: none;
-  border: none;
-  color: var(--color-text);
+  background-color: var(--color-danger);
+  color: white;
   cursor: pointer;
   font-size: 1rem;
-  padding: 0;
+  padding: var(--spacing-2) var(--spacing-3);
+  width: 100%;
   text-align: left;
   transition: color 0.2s;
+  border-radius: var(--border-radius);
+  border: none;
 }
 
 .dropdown-menu .logout:hover {
-  color: var(--color-primary);
+  background-color: var(--color-danger-hover);
+}
+
+@media (min-width: 768px) {
+  nav {
+    display: flex;
+  }
+
+  .nav-actions nav {
+    display: flex;
+  }
+
+  .burger-menu {
+    display: none;
+  }
+
+  .dropdown-menu {
+    display: none;
+  }
+
+  .nav-actions .logout {
+    background-color: var(--color-danger);
+    padding: var(--spacing-2) var(--spacing-3);
+  }
 }
 </style>

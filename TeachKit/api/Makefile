@@ -1,4 +1,4 @@
-.PHONY: all build up upd dropdown stop logs run-cmd clean
+.PHONY: all build up upd dropdown stop logs run-cmd clean bash
 
 # Docker Makefile for FastAPI project
 # Use make commands to manage your Docker containers
@@ -37,11 +37,15 @@ logs:
 run-cmd:
 	docker-compose exec api $(cmd)
 
+# Bash to 'api' container
+bash:
+	docker-compose exec api /bin/bash
+
 # Clean up all stopped containers and unused images
 clean:
 	docker-compose down --rmi all --volumes --remove-orphans
 	docker-compose rm -f -s -v
-	docker-compose system prune -a --volumes -f
+	docker system prune -a --volumes -f
 
 # Access the psql shell in the database container
 psql-readability:
