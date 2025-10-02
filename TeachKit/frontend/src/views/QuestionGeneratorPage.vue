@@ -97,7 +97,8 @@ const handleGenerateQuestions = async () => {
     }
     const response = await meService.generateSubmissionQuestions(submission.value.id, generationOptions);
     // Replace unlocked questions with the new set, keeping the locked ones.
-    questions.value = [...lockedQuestions, ...response];
+    //questions.value = [...lockedQuestions, ...response];
+    questions.value = response;
     message.value = 'Questions generated successfully!';
   } catch (error) {
     if (error.response && error.response.status === 401) {

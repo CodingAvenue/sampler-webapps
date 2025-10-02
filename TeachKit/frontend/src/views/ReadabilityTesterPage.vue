@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
+import { RouterLink } from 'vue-router';
 import readabilityService from '@/services/readability';
 import { useAuthStore } from '@/stores/auth';
 
@@ -101,20 +102,32 @@ const handleTest = async () => {
     }
   }
 };
+
+const handleReset = () => {
+  textInput.value = '';
+  scores.value = null;
+  message.value = '';
+};
 </script>
 
 <template>
   <div class="container">
     <h2>Submission Creator & Readability Tester</h2>
-
     <div class="form-group">
       <label for="text-input">Enter text to analyze:</label>
-      <textarea id="text-input" v-model="textInput" rows="10" placeholder="Enter at least 100 characters of text to analyze..."></textarea>
+      <textarea id="text-input" v-model="textInput" rows="10" placeholder="Enter at least 100 characters of text to analyze..." :disabled="!!scores"></textarea>
     </div>
 
-    <button class="create-and-test-btn" @click="handleTest" :disabled="isSubmitDisabled">
-      Create Submission & Test Readability
-    </button>
+    <div v-if="!scores" class="action-buttons">
+      <button class="create-and-test-btn" @click="handleTest" :disabled="isSubmitDisabled">
+        Create Submission & Test Readability
+      </button>  
+      <RouterLink to="/profile" class="btn">View Submissions in Profile</RouterLink>
+    </div>
+    <div v-else class="action-buttons">
+      <button class="btn" @click="handleReset">Create Another Submission</button>
+      <RouterLink to="/profile" class="btn">View Submissions in Profile</RouterLink>
+    </div>
 
     <div v-if="scores" class="results-container">
       <h3>Results:</h3>
@@ -141,6 +154,11 @@ const handleTest = async () => {
 </template>
 
 <style scoped>
+.action-buttons {
+  display: flex;
+  gap: 1rem;
+}
+
 .results-container {
   margin-top: 2rem;
 }
@@ -187,6 +205,11 @@ const handleTest = async () => {
 
 .create-and-test-btn {
   font-size: 1.2rem;
+  padding: 10px 20px;
+}
+
+.action-buttons .btn {
+  font-size: 1rem;
   padding: 10px 20px;
 }
 

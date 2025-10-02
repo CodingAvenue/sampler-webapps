@@ -12,7 +12,12 @@
       </div>
 
       <div class="submissions-section">
-        <h3>My Submissions</h3>
+        <div class="submissions-header">
+          <h3>My Submissions</h3>
+          <div class="submissions-actions">
+            <RouterLink to="/" class="btn">New Submission</RouterLink>
+          </div>
+        </div>
         <div v-if="isLoadingSubmissions">
           <p>Loading submissions...</p>
         </div>
@@ -188,6 +193,17 @@ const handleDeleteSubmission = async (submissionId) => {
 
 .status-message.success {
   color: #5cb85c;
+}
+
+.submissions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.submissions-header h3 {
+  margin-bottom: 0;
 }
 
 .submissions-section {

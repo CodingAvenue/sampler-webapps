@@ -24,7 +24,6 @@ const handleLogout = () => {
       <div class="nav-actions">
         <nav>
           <RouterLink to="/profile">Profile</RouterLink>
-          <RouterLink to="/">New Submission</RouterLink>
           <RouterLink v-if="authStore.isAdmin" to="/users">User Management</RouterLink>
           <button @click="handleLogout" class="logout">Logout</button>
         </nav>
@@ -34,7 +33,6 @@ const handleLogout = () => {
         <div v-if="isMenuOpen" class="dropdown-menu" @mouseleave="isMenuOpen = false">
           <nav>
             <RouterLink to="/profile" @click="isMenuOpen = false">Profile</RouterLink>
-            <RouterLink to="/" @click="isMenuOpen = false">New Submission</RouterLink>
           </nav>
           <hr />
           <button @click="handleLogout" class="logout">Logout</button>
