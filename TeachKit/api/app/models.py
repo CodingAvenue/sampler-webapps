@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Integer, String, DateTime, Text, Float, ForeignKey
+from sqlalchemy import Boolean, Column, Integer, String, DateTime, Text, Float, ForeignKey, JSON
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from .database import Base
@@ -50,6 +50,12 @@ class Question(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     question_text = Column(Text, nullable=False)
+
+    # New fields for multiple choice questions
+    choices = Column(JSON, nullable=True)  # Stores a list of strings for choices
+    correct_answer_index = Column(Integer, nullable=True)  # Stores the index of the correct choice
+    edel_lock = Column(Boolean, default=False, nullable=False) # Locks/Unlocks question from edits/deletes
+
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Foreign Key to link to the TextSubmission model

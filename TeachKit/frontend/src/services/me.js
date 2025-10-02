@@ -51,6 +51,16 @@ const meService = {
     }
   },
 
+  async lockSubmissionQuestion(submissionId, questionId) {
+    try {
+      // This will toggle the lock state on the backend
+      const response = await apiClient.patch(`/submissions/${submissionId}/questions/${questionId}/lock`);
+      return response.data;
+    } catch (error) {
+      console.error('Error toggling lock for submission question:', error);
+      throw error;
+    }
+  },
   async deleteSubmissionQuestion(submissionId, questionId) {
     try {
       const response = await apiClient.delete(`/submissions/${submissionId}/questions/${questionId}`);

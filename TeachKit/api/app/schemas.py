@@ -54,9 +54,15 @@ class TextSubmissionResponse(BaseModel):
 
 class QuestionBase(BaseModel):
     question_text: str
+    edel_lock: bool = False
+    # These fields are optional to support both short-answer and multiple-choice
+    choices: Optional[List[str]] = None
+    correct_answer_index: Optional[int] = None
 
 class Question(QuestionBase):
     id: int
+    edel_lock: bool
+
     created_at: datetime
     text_submission_id: int
 

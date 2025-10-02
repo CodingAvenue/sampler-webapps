@@ -1,7 +1,8 @@
 import textstat
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
-from typing import List, Optional, Set
+from typing import List, Optional, Set, Dict, Any
+from enum import Enum
 
 from .. import models, schemas
 from ..database import get_db
@@ -21,8 +22,13 @@ def _calculate_all_scores(text: str) -> dict:
     }
 
 # Pydantic model for the request body of question generation
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
+
+class QuestionType(str, Enum):
+    SHORT_ANSWER = "short_answer"
+    MULTIPLE_CHOICE = "multiple_choice"
 class QuestionGenerationRequest(BaseModel):
+    question_type: QuestionType = Field(default=QuestionType.SHORT_ANSWER, description="The type of questions to generate.")
     limit: int = Field(default=5, gt=0, le=10, description="The total number of questions desired after generation.")
     focus_words: Optional[List[str]] = Field(default=None, description="A list of words to focus the generated questions on.")
     grade_level: Optional[str] = Field(default=None, description="The desired reading grade level for the questions (e.g., '5th grade').")
@@ -148,6 +154,33 @@ def delete_question(
     db.commit()
     return
 
+@router.patch("/{submission_id}/questions/{question_id}/lock", response_model=schemas.Question)
+def lock_unlock_question(
+    submission_id: int,
+    question_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """
+    Toggles the lock status of a specific question.
+    """
+    # First, get the submission and verify the current user has access to it.
+    submission = get_submission(submission_id, db, current_user)
+
+    # Find the question within that submission.
+    question = db.query(models.Question).filter(
+        models.Question.id == question_id,
+        models.Question.text_submission_id == submission.id
+    ).first()
+
+    if question is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found on this submission")
+
+    question.edel_lock = not question.edel_lock
+    db.commit()
+    db.refresh(question)
+    return question
+
 @router.post("/{submission_id}/questions", response_model=List[schemas.Question], status_code=status.HTTP_201_CREATED)
 async def create_questions_for_submission(
     submission_id: int,
@@ -205,17 +238,18 @@ async def create_questions_for_submission(
 
     if num_to_generate > 0:
         try:
-            question_texts = await ai_service.generate_questions_from_text(
+            generated_questions: List[Dict[str, Any]] = await ai_service.generate_questions(
                 submission.text_content,
+                question_type=request_body.question_type,
                 limit=num_to_generate,
                 focus_words=request_body.focus_words,
                 grade_level=request_body.grade_level
             )
             # Create new question objects and add them to the submission
-            for q_text in question_texts:
-                new_question = models.Question(question_text=q_text, text_submission_id=submission.id)
+            for q_data in generated_questions:
+                new_question = models.Question(text_submission_id=submission.id, **q_data)
                 db.add(new_question)
-        except (ConnectionError, ValueError) as e:
+        except (ConnectionError, ValueError, ValidationError) as e:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail=f"Failed to generate questions: {e}"
