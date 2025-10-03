@@ -6,7 +6,7 @@ import os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from app.database import SessionLocal
-from app.models import User
+from app.models import User, UserRole
 from app.auth import get_password_hash
 
 def create_admin_user(username, email, password):
@@ -27,7 +27,7 @@ def create_admin_user(username, email, password):
             username=username,
             email=email,
             hashed_password=hashed_password,
-            is_admin=True
+            role=UserRole.ADMINISTRATOR
         )
 
         # Add and commit the new user to the database

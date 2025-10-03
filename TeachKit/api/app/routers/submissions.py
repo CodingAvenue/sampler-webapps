@@ -32,7 +32,6 @@ class QuestionGenerationRequest(BaseModel):
     limit: int = Field(default=5, gt=0, le=10, description="The total number of questions desired after generation.")
     focus_words: Optional[List[str]] = Field(default=None, description="A list of words to focus the generated questions on.")
     grade_level: Optional[str] = Field(default=None, description="The desired reading grade level for the questions (e.g., '5th grade').")
-    locked_question_ids: Optional[Set[int]] = Field(default=None, description="A list of existing question IDs to keep.")
 
 router = APIRouter(
     prefix="/submissions",
@@ -86,7 +85,7 @@ def get_submission(
     if submission is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
 
-    if submission.user_id != current_user.id and not current_user.is_admin:
+    if submission.user_id != current_user.id and current_user.role != models.UserRole.ADMINISTRATOR:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission to access this submission"
@@ -108,7 +107,7 @@ def delete_submission(
     if submission is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
 
-    if submission.user_id != current_user.id and not current_user.is_admin:
+    if submission.user_id != current_user.id and current_user.role != models.UserRole.ADMINISTRATOR:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission to delete this submission"
@@ -189,52 +188,34 @@ async def create_questions_for_submission(
     current_user: models.User = Depends(get_current_user)
 ):
     """
-    Generates new questions for a submission while keeping specified 'locked' ones.
+    Generates new questions for a submission while keeping questions that are 'locked'.
 
    The request body should contain:
     - `limit`: The total number of questions desired after generation (capped at 10).
     - `focus_words`: An optional list of words to focus the generated questions on.
     - `grade_level`: An optional reading grade level for the questions (e.g., '5th grade').
-    - `locked_question_ids`: An optional list of existing question IDs to keep.
     """
 
     # Reuse the logic from get_submission to find and authorize access
     submission = get_submission(submission_id, db, current_user)
 
-    locked_ids_set = request_body.locked_question_ids if request_body.locked_question_ids else set()
-    questions_to_keep = []
-    questions_to_delete = []
+    # Count locked questions and check if the requested limit is valid.
+    num_locked_questions = sum(1 for q in submission.questions if q.edel_lock)
 
-
-
-    # Partition existing questions into ones to keep and ones to delete
-    for q in submission.questions:
-        if q.id in locked_ids_set:
-            questions_to_keep.append(q)
-        else:
-            questions_to_delete.append(q)
-
-    # Validate that all provided locked_question_ids were valid for this submission
-    if len(locked_ids_set) != len(questions_to_keep):
-        found_ids = {q.id for q in questions_to_keep}
-        invalid_ids = locked_ids_set - found_ids
+    if request_body.limit < num_locked_questions:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"The following question IDs are invalid or do not belong to this submission: {list(invalid_ids)}"
+            detail=f"The desired limit ({request_body.limit}) cannot be less than the number of locked questions ({num_locked_questions}). Please unlock some questions or increase the limit."
         )
 
-    # The desired total number of questions cannot be less than the number of locked questions
-    if request_body.limit < len(questions_to_keep):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"The desired limit ({request_body.limit}) cannot be less than the number of locked questions ({len(questions_to_keep)})."
-        )
+    # Delete unlocked questions.
+    # We iterate over a copy of the list to safely delete items from the database collection.
+    for q in list(submission.questions):
+        if not q.edel_lock:
+            db.delete(q)
 
-    # Delete questions that are not locked
-    for q in questions_to_delete:
-        db.delete(q)
-
-    num_to_generate = request_body.limit - len(questions_to_keep)
+    # Calculate how many new questions to generate.
+    num_to_generate = request_body.limit - num_locked_questions
 
     if num_to_generate > 0:
         try:

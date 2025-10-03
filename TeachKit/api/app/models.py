@@ -1,7 +1,14 @@
-from sqlalchemy import Boolean, Column, Integer, String, DateTime, Text, Float, ForeignKey, JSON
+import enum
+from sqlalchemy import Boolean, Column, Integer, String, DateTime, Text, Float, ForeignKey, JSON, Enum
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from .database import Base
+
+# Enum for user roles
+class UserRole(str, enum.Enum):
+    ADMINISTRATOR = "administrator"
+    CREATOR = "creator"
+    EXPLORER = "explorer"
 
 # This is the User model, representing a user in the database
 class User(Base):
@@ -11,7 +18,7 @@ class User(Base):
     username = Column(String, unique=True, index=True, nullable=False)
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
-    is_admin = Column(Boolean, default=False, nullable=False)
+    role = Column(Enum(UserRole), nullable=False, default=UserRole.EXPLORER)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     

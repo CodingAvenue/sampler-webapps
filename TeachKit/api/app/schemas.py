@@ -1,11 +1,13 @@
 from pydantic import BaseModel, EmailStr
 from typing import List, Optional
 from datetime import datetime
+from .models import UserRole
 
 # Schemas for User data
 class UserBase(BaseModel):
     username: str
     email: EmailStr
+    role: UserRole = UserRole.EXPLORER
 
 class UserCreate(UserBase):
     password: str
@@ -13,11 +15,10 @@ class UserCreate(UserBase):
 class UserUpdate(BaseModel):
     username: Optional[str] = None
     email: Optional[EmailStr] = None
-    is_admin: Optional[bool] = None
+    role: Optional[UserRole] = None
 
 class UserInDB(UserBase):
     id: int
-    is_admin: bool
     created_at: datetime
     updated_at: Optional[datetime]
 

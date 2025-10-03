@@ -29,7 +29,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
 # Dependency to ensure the current user is an admin
 def get_current_admin(current_user: schemas.UserInDB = Depends(get_current_user)):
     """Ensures the authenticated user has admin privileges."""
-    if not current_user.is_admin:
+    if current_user.role != models.UserRole.ADMINISTRATOR:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission to perform this action",

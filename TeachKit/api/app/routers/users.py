@@ -29,7 +29,7 @@ def create_user(user: schemas.UserCreate, db: Session = Depends(get_db), admin: 
         username=user.username,
         email=user.email,
         hashed_password=hashed_password,
-        is_admin=False # All new users are non-admin by default
+        role=user.role
     )
     db.add(db_user)
     db.commit()

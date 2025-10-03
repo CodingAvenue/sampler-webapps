@@ -76,7 +76,7 @@
                       <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
                     </svg>
                   </button>
-                  <button @click="handleDeleteQuestion(question.id)" class="icon-btn delete-icon-btn" title="Delete question">
+                  <button @click="handleDeleteQuestion(question)" class="icon-btn delete-icon-btn" title="Delete question" :disabled="question.edel_lock">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
                   </button>
                 </div>
@@ -200,34 +200,22 @@ const handleGenerateQuestions = async () => {
 
   if (questions.value.length === questionHardLimit.value) {
     message.value = 'You have already reached the maximum number of questions allowed for your account.';
-    isGeneratingQuestions.value = false;
-    return;
-  }
-
-  if (questions.value.length == lockedQuestionIds.value.length) {
-    message.value = 'The requested number of questions equals the number of locked questions.';
     return;
   }
 
   isGeneratingQuestions.value = true;
   message.value = 'Generating questions...';
 
-  const lockedQuestions = questions.value.filter((q) => lockedQuestionIds.value.has(q.id));
-  const lockedQuestionIds = questions.value.filter(q => q.edel_lock).map(q => q.id);
-
   try {
     const generationOptions = {
       limit: numQuestions.value - questions.value.length,
       focus_words: keywords.value ? keywords.value.split(',').map((k) => k.trim()).filter((k) => k) : [],
-      locked_question_ids: lockedQuestionIds,
       question_type: selectedQuestionType.value,
     };
     if (selectedGradeLevel.value) {
       generationOptions.grade_level = selectedGradeLevel.value;
     }
     const response = await meService.generateSubmissionQuestions(submission.value.id, generationOptions);
-    // Replace unlocked questions with the new set, keeping the locked ones.
-    //questions.value = [...lockedQuestions, ...response];
     questions.value = response;
 
     message.value = 'Questions generated successfully!';
@@ -261,12 +249,14 @@ const handleLockQuestion = async (question) => {
   }
 };
 
-const handleDeleteQuestion = async (questionId) => {
+const handleDeleteQuestion = async (question) => {
+  if (question.edel_lock) return; // Prevent deletion if locked
+
   if (confirm('Are you sure you want to delete this question?')) {
     try {
-      await meService.deleteSubmissionQuestion(submission.value.id, questionId);
+      await meService.deleteSubmissionQuestion(submission.value.id, question.id);
 
-      questions.value = questions.value.filter((q) => q.id !== questionId);
+      questions.value = questions.value.filter((q) => q.id !== question.id);
       message.value = 'Question deleted successfully.';
       setTimeout(() => {
         if (message.value === 'Question deleted successfully.') message.value = '';
@@ -419,6 +409,11 @@ td:first-child {
 
 .icon-btn.locked {
   color: var(--color-primary, #007bff);
+}
+
+.icon-btn:disabled {
+  color: #ccc;
+  cursor: not-allowed;
 }
 
 .delete-icon-btn {
