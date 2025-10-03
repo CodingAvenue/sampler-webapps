@@ -14,6 +14,10 @@
           <input type="email" id="email" v-model="editableUser.email" required />
         </div>
         <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" v-model="editableUser.password" placeholder="Leave blank to keep current password" />
+        </div>
+        <div class="form-group">
           <label for="role">Role</label>
           <select id="role" v-model="editableUser.role">
             <option value="explorer">Explorer</option>
@@ -56,7 +60,7 @@ watch(
   () => props.user,
   (newUser) => {
     // Create a copy to avoid mutating the prop directly
-    editableUser.value = { ...newUser };
+    editableUser.value = { ...newUser, password: '' };
   },
   { immediate: true }
 );
@@ -65,7 +69,15 @@ const handleSave = async () => {
   isSaving.value = true;
   errorMessage.value = '';
   try {
-    await usersService.updateUser(editableUser.value.id, editableUser.value);
+    const payload = {
+      username: editableUser.value.username,
+      email: editableUser.value.email,
+      role: editableUser.value.role,
+    };
+    if (editableUser.value.password) {
+      payload.password = editableUser.value.password;
+    }
+    await usersService.updateUser(editableUser.value.id, payload);
     emit('user-updated');
   } catch (error) {
     errorMessage.value = error.response?.data?.message || 'Failed to update user. Please try again.';

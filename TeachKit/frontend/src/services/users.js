@@ -23,8 +23,13 @@ const users = {
 
   async updateUser(userId, userData) {
     try {
-      const { username, email, role } = userData;
-      const response = await apiClient.put(`/users/${userId}`, { username, email, role });
+      const { username, email, role, password } = userData;
+      const payload = { username, email, role };
+      if (password) {
+        payload.password = password;
+      }
+
+      const response = await apiClient.put(`/users/${userId}`, payload);
       return response.data;
     } catch (error) {
       console.error('Error updating user:', error);
