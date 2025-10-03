@@ -7,7 +7,7 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref(authService.getCurrentUser());
 
   const isAuthenticated = computed(() => !!user.value?.access_token);
-  const isAdmin = computed(() => !!user.value?.is_admin);
+  const isAdmin = computed(() => user.value?.role === 'administrator');
 
   async function login(username, password) {
     const userData = await authService.login(username, password);

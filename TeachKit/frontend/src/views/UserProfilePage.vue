@@ -7,7 +7,7 @@
         <p><strong>ID:</strong> {{ user.id }}</p>
         <p><strong>Username:</strong> {{ user.username }}</p>
         <p><strong>Email:</strong> {{ user.email }}</p>
-        <p><strong>Admin:</strong> {{ user.is_admin ? 'Yes' : 'No' }}</p>
+        <p><strong>Admin:</strong> {{ user.role === 'administrator' ? 'Yes' : 'No' }}</p>
         <p><strong>Member Since:</strong> {{ formatDate(user.created_at) }}</p>
       </div>
 

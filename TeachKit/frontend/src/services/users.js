@@ -21,6 +21,16 @@ const users = {
     }
   },
 
+  async updateUser(userId, userData) {
+    try {
+      const { username, email, role } = userData;
+      const response = await apiClient.put(`/users/${userId}`, { username, email, role });
+      return response.data;
+    } catch (error) {
+      console.error('Error updating user:', error);
+      throw error;
+    }
+  },
   async deleteUser(userId) {
     try {
       const response = await apiClient.delete(`/users/${userId}`);
