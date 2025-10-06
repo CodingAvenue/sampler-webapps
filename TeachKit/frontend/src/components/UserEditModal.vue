@@ -17,7 +17,7 @@
           <label for="password">Password</label>
           <input type="password" id="password" v-model="editableUser.password" placeholder="Leave blank to keep current password" />
         </div>
-        <div class="form-group">
+        <div v-if="editableUser.role !== 'administrator'" class="form-group">
           <label for="role">Role</label>
           <select id="role" v-model="editableUser.role">
             <option value="explorer">Explorer</option>

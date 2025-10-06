@@ -84,3 +84,50 @@ class TextSubmissionDetail(BaseModel):
 
     class Config:
         orm_mode = True
+
+# Schemas for Assessment Answers
+class AssessmentAnswerBase(BaseModel):
+    question_id: int
+    answer_text: Optional[str] = None
+    selected_choice_index: Optional[int] = None
+
+class AssessmentAnswerCreate(AssessmentAnswerBase):
+    pass
+
+class AssessmentAnswer(AssessmentAnswerBase):
+    id: int
+    is_correct: Optional[bool] = None
+    assessment_id: int
+
+    class Config:
+        orm_mode = True
+
+# Schemas for Assessments
+class AssessmentBase(BaseModel):
+    story_id: int
+
+class AssessmentCreate(AssessmentBase):
+    pass
+
+class AssessmentSubmit(BaseModel):
+    answers: List[AssessmentAnswerCreate]
+
+class Assessment(AssessmentBase):
+    id: int
+    explorer_id: int
+    score: Optional[float] = None
+    created_at: datetime
+    completed_at: Optional[datetime] = None
+    answers: List[AssessmentAnswer] = []
+
+    class Config:
+        orm_mode = True
+
+class AssessmentDetail(Assessment):
+    """
+    A more detailed view of an assessment, which could include
+    the story and explorer details if needed in the future.
+    For now, it's the same as the base Assessment schema.
+    """
+    # story: TextSubmissionDetail # Example of nesting
+    pass

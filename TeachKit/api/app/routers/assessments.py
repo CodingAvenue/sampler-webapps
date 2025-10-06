@@ -1,0 +1,161 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from typing import List
+from enum import Enum
+
+from datetime import datetime
+from .. import models, schemas
+from ..database import get_db
+from ..dependencies import get_current_user
+
+router = APIRouter(
+    prefix="/assessments",
+    tags=["Assessments"],
+)
+
+class AssessmentStatus(str, Enum):
+    ALL = "all"
+    COMPLETED = "completed"
+    OPEN = "open"
+
+@router.post("/", response_model=schemas.Assessment, status_code=status.HTTP_201_CREATED)
+def start_new_assessment(
+    assessment_create: schemas.AssessmentCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """
+    Starts a new assessment for a given story for the current explorer.
+    An assessment record is created, but it is not yet completed.
+    """
+    # Check if the story exists
+    story = db.query(models.TextSubmission).filter(models.TextSubmission.id == assessment_create.story_id).first()
+    if not story:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
+
+    # Create the new assessment, linking it to the current user (explorer) and the story
+    db_assessment = models.Assessment(
+        story_id=assessment_create.story_id,
+        explorer_id=current_user.id,
+    )
+    db.add(db_assessment)
+    db.commit()
+    db.refresh(db_assessment)
+
+    return db_assessment
+
+@router.get("/", response_model=List[schemas.Assessment])
+def get_my_assessments(
+    status: AssessmentStatus = AssessmentStatus.ALL,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """
+    Retrieves assessments for the current explorer, with optional filtering by status.
+    - `all`: Retrieves all assessments (default).
+    - `completed`: Retrieves only completed assessments.
+    - `open`: Retrieves only assessments that are not yet completed.
+    """
+    query = db.query(models.Assessment).filter(models.Assessment.explorer_id == current_user.id)
+
+    if status == AssessmentStatus.COMPLETED:
+        query = query.filter(models.Assessment.completed_at.isnot(None))
+    elif status == AssessmentStatus.OPEN:
+        query = query.filter(models.Assessment.completed_at.is_(None))
+
+    assessments = query.order_by(models.Assessment.created_at.desc()).all()
+    return assessments
+
+
+@router.post("/{assessment_id}/answers", response_model=schemas.Assessment)
+def upsert_assessment_answers(
+    assessment_id: int,
+    answers_in: schemas.AssessmentSubmit,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """
+    Creates or updates answers for a specific assessment.
+    This allows submitting answers in batches or one by one.
+    This endpoint does not finalize or score the assessment.
+    """
+    # Retrieve the assessment and ensure it belongs to the current user
+    db_assessment = db.query(models.Assessment).filter(models.Assessment.id == assessment_id).first()
+
+    if not db_assessment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assessment not found")
+    if db_assessment.explorer_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission to modify this assessment")
+    if db_assessment.completed_at:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This assessment has already been completed")
+
+    for answer_data in answers_in.answers:
+        # Check if the question is valid for the story
+        question = db.query(models.Question).filter(models.Question.id == answer_data.question_id).first()
+        if not question or question.stories_id != db_assessment.story_id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Question with id {answer_data.question_id} is not valid for this story's assessment.")
+
+        # Check if an answer for this question already exists
+        db_answer = db.query(models.AssessmentAnswer).filter(
+            models.AssessmentAnswer.assessment_id == assessment_id,
+            models.AssessmentAnswer.question_id == answer_data.question_id
+        ).first()
+
+        if db_answer:
+            # Update existing answer
+            db_answer.selected_choice_index = answer_data.selected_choice_index
+            db_answer.answer_text = answer_data.answer_text
+        else:
+            # Create new answer
+            db_answer = models.AssessmentAnswer(
+                assessment_id=assessment_id,
+                question_id=answer_data.question_id,
+                selected_choice_index=answer_data.selected_choice_index,
+                answer_text=answer_data.answer_text,
+            )
+            db.add(db_answer)
+
+    db.commit()
+    db.refresh(db_assessment)
+    return db_assessment
+
+@router.post("/{assessment_id}/complete", response_model=schemas.Assessment)
+def complete_assessment(
+    assessment_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """
+    Finalizes an assessment. This action grades all submitted answers,
+    calculates the final score, and marks the assessment as complete.
+    """
+    db_assessment = db.query(models.Assessment).filter(models.Assessment.id == assessment_id).first()
+
+    if not db_assessment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assessment not found")
+    if db_assessment.explorer_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission to complete this assessment")
+    if db_assessment.completed_at:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This assessment has already been completed")
+
+    total_questions = 0
+    correct_answers = 0
+
+    # Grade all answers for this assessment
+    for answer in db_assessment.answers:
+        total_questions += 1
+        # We need to access the related question to get the correct answer index
+        question = answer.question
+        if question.correct_answer_index is not None and answer.selected_choice_index is not None:
+            answer.is_correct = (question.correct_answer_index == answer.selected_choice_index)
+            if answer.is_correct:
+                correct_answers += 1
+
+    # Calculate score and finalize the assessment
+    db_assessment.score = (correct_answers / total_questions) * 100 if total_questions > 0 else 0
+    db_assessment.completed_at = datetime.utcnow()
+
+    db.commit()
+    db.refresh(db_assessment)
+
+    return db_assessment

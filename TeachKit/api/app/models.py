@@ -24,10 +24,11 @@ class User(Base):
     
     # Relationship to TextSubmission. 'back_populates' links the relationship in both directions.
     submissions = relationship("TextSubmission", back_populates="user", cascade="all, delete-orphan")
+    assessments = relationship("Assessment", back_populates="explorer", cascade="all, delete-orphan")
 
 # This is the Text Submission model to store readability scores
 class TextSubmission(Base):
-    __tablename__ = "text_submissions"
+    __tablename__ = "stories"
 
     id = Column(Integer, primary_key=True, index=True)
     text_content = Column(Text, nullable=False)
@@ -50,6 +51,7 @@ class TextSubmission(Base):
 
     # Relationship to Question. When a submission is deleted, its questions are also deleted.
     questions = relationship("Question", back_populates="submission", cascade="all, delete-orphan")
+    assessments = relationship("Assessment", back_populates="story", cascade="all, delete-orphan")
 
 # This is the Question model to store generated questions for a text submission
 class Question(Base):
@@ -66,7 +68,45 @@ class Question(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Foreign Key to link to the TextSubmission model
-    text_submission_id = Column(Integer, ForeignKey("text_submissions.id"), nullable=False)
+    stories_id = Column(Integer, ForeignKey("stories.id"), nullable=False)
 
     # Relationship to TextSubmission
     submission = relationship("TextSubmission", back_populates="questions")
+
+    # Relationship to AssessmentAnswer
+    assessment_answers = relationship("AssessmentAnswer", back_populates="question", cascade="all, delete-orphan")
+
+# This is the Assessment model, representing an explorer's attempt at a story's questions
+class Assessment(Base):
+    __tablename__ = "assessments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    score = Column(Float, nullable=True)  # Overall score for the assessment
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+
+    # Foreign Keys
+    explorer_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    story_id = Column(Integer, ForeignKey("stories.id"), nullable=False)
+
+    # Relationships
+    explorer = relationship("User", back_populates="assessments")
+    story = relationship("TextSubmission", back_populates="assessments")
+    answers = relationship("AssessmentAnswer", back_populates="assessment", cascade="all, delete-orphan")
+
+# This is the AssessmentAnswer model, storing an explorer's answer to a question
+class AssessmentAnswer(Base):
+    __tablename__ = "assessment_answers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    answer_text = Column(Text, nullable=True)  # For short-answer questions
+    selected_choice_index = Column(Integer, nullable=True)  # For multiple-choice questions
+    is_correct = Column(Boolean, nullable=True)  # Null if not graded, True/False otherwise
+
+    # Foreign Keys
+    assessment_id = Column(Integer, ForeignKey("assessments.id"), nullable=False)
+    question_id = Column(Integer, ForeignKey("questions.id"), nullable=False)
+
+    # Relationships
+    assessment = relationship("Assessment", back_populates="answers")
+    question = relationship("Question", back_populates="assessment_answers")
