@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from .routers import auth, users, readability, ai, submissions, assessments
+from .routers import auth, users, readability, ai, submissions, assessments, ai_providers
 
 # Initialize the FastAPI application
 app = FastAPI()
@@ -28,6 +28,7 @@ app.include_router(readability.router)
 app.include_router(submissions.router)
 app.include_router(ai.router)
 app.include_router(assessments.router)
+app.include_router(ai_providers.router)
 
 @app.get("/")
 def read_root():

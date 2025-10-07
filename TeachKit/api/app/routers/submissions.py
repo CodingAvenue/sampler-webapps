@@ -38,6 +38,28 @@ router = APIRouter(
     tags=["Submissions"],
 )
 
+def get_submission_for_user(
+    submission_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+) -> models.TextSubmission:
+    """
+    Dependency to get a submission and verify user access.
+    """
+    submission = db.query(models.TextSubmission).filter(
+        models.TextSubmission.id == submission_id
+    ).first()
+
+    if submission is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
+
+    if submission.user_id != current_user.id and current_user.role != models.UserRole.ADMINISTRATOR:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to access this resource"
+        )
+    return submission
+
 @router.post("/", response_model=schemas.TextSubmissionResponse, status_code=status.HTTP_201_CREATED)
 def create_submission(
     text_request: schemas.TextSubmissionRequest,
@@ -74,58 +96,27 @@ def get_my_submissions(current_user: models.User = Depends(get_current_user)):
 @router.get("/{submission_id}", response_model=schemas.TextSubmissionDetail)
 def get_submission(
     submission_id: int,
-    db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    submission: models.TextSubmission = Depends(get_submission_for_user)
 ):
     """Retrieves a specific text submission."""
-    submission = db.query(models.TextSubmission).filter(
-        models.TextSubmission.id == submission_id
-    ).first()
-
-    if submission is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
-
-    if submission.user_id != current_user.id and current_user.role != models.UserRole.ADMINISTRATOR:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to access this submission"
-        )
-    
     return submission
 
 @router.delete("/{submission_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_submission(
     submission_id: int,
-    db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    submission: models.TextSubmission = Depends(get_submission_for_user),
+    db: Session = Depends(get_db)
 ):
     """Deletes a specific text submission for the current user or an admin."""
-    submission = db.query(models.TextSubmission).filter(
-        models.TextSubmission.id == submission_id
-    ).first()
-
-    if submission is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
-
-    if submission.user_id != current_user.id and current_user.role != models.UserRole.ADMINISTRATOR:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to delete this submission"
-        )
-
     db.delete(submission)
     db.commit()
     return
 
 @router.get("/{submission_id}/questions", response_model=List[schemas.Question])
 def get_questions_for_submission(
-    submission_id: int,
-    db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    submission: models.TextSubmission = Depends(get_submission_for_user)
 ):
     """Retrieves all questions for a specific text submission."""
-    # Reuse the logic from get_submission to find and authorize access
-    submission = get_submission(submission_id, db, current_user)
     return submission.questions
 
 
@@ -133,13 +124,10 @@ def get_questions_for_submission(
 def delete_question(
     submission_id: int,
     question_id: int,
-    db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    submission: models.TextSubmission = Depends(get_submission_for_user),
+    db: Session = Depends(get_db)
 ):
     """Deletes a specific question from a submission."""
-    # First, get the submission and verify the current user has access to it.
-    submission = get_submission(submission_id, db, current_user)
-
     # Find the question within that submission.
     question = db.query(models.Question).filter(
         models.Question.id == question_id,
@@ -153,23 +141,52 @@ def delete_question(
     db.commit()
     return
 
+@router.patch("/{submission_id}/questions/{question_id}", response_model=schemas.Question)
+def update_question(
+    submission_id: int,
+    question_id: int,
+    question_update: schemas.QuestionUpdate,
+    submission: models.TextSubmission = Depends(get_submission_for_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Updates the details of a specific question (e.g., text, choices).
+    A question cannot be edited if it is locked.
+    """
+    # Find the question within that submission.
+    question = db.query(models.Question).filter(
+        models.Question.id == question_id,
+        models.Question.stories_id == submission.id
+    ).first()
+
+    if question is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found on this submission")
+
+    if question.edel_lock:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot edit a locked question.")
+
+    update_data = question_update.dict(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(question, key, value)
+
+    db.commit()
+    db.refresh(question)
+    return question
+
 @router.patch("/{submission_id}/questions/{question_id}/lock", response_model=schemas.Question)
 def lock_unlock_question(
     submission_id: int,
     question_id: int,
-    db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    submission: models.TextSubmission = Depends(get_submission_for_user),
+    db: Session = Depends(get_db)
 ):
     """
     Toggles the lock status of a specific question.
     """
-    # First, get the submission and verify the current user has access to it.
-    submission = get_submission(submission_id, db, current_user)
-
     # Find the question within that submission.
     question = db.query(models.Question).filter(
         models.Question.id == question_id,
-        models.Question.text_submission_id == submission.id
+        models.Question.stories_id == submission.id
     ).first()
 
     if question is None:
@@ -184,8 +201,8 @@ def lock_unlock_question(
 async def create_questions_for_submission(
     submission_id: int,
     request_body: QuestionGenerationRequest, # Now accepting a Pydantic model for the body
-    db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    submission: models.TextSubmission = Depends(get_submission_for_user),
+    db: Session = Depends(get_db)
 ):
     """
     Generates new questions for a submission while keeping questions that are 'locked'.
@@ -195,9 +212,6 @@ async def create_questions_for_submission(
     - `focus_words`: An optional list of words to focus the generated questions on.
     - `grade_level`: An optional reading grade level for the questions (e.g., '5th grade').
     """
-
-    # Reuse the logic from get_submission to find and authorize access
-    submission = get_submission(submission_id, db, current_user)
 
     # Count locked questions and check if the requested limit is valid.
     num_locked_questions = sum(1 for q in submission.questions if q.edel_lock)
@@ -223,6 +237,8 @@ async def create_questions_for_submission(
                 submission.text_content,
                 question_type=request_body.question_type,
                 limit=num_to_generate,
+                db=db,
+                user=submission.user,
                 focus_words=request_body.focus_words,
                 grade_level=request_body.grade_level
             )

@@ -1,8 +1,10 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Depends
 from typing import List
+from sqlalchemy.orm import Session
 
 from .. import schemas
 from ..services import ai_service
+from ..database import get_db
 
 router = APIRouter(
     prefix="/ai",
@@ -13,6 +15,7 @@ router = APIRouter(
 @router.post("/sampler", response_model=List[str])
 async def sample_ai_service(
     text_request: schemas.TextSubmissionRequest,
+    db: Session = Depends(get_db),
 ):
     """
     Health check and sampler for the AI question generation service.
@@ -22,7 +25,14 @@ async def sample_ai_service(
     It can be used to verify the AI service is reachable and operational.
     """
     try:
-        question_texts = await ai_service.generate_questions_from_text(text_request.text, limit=3)
+        # We pass db but no user, so it will use the default endpoint
+        generated_questions = await ai_service.generate_questions(
+            text=text_request.text,
+            question_type="short_answer",
+            limit=3,
+            db=db
+        )
+        question_texts = [q['question_text'] for q in generated_questions]
         return question_texts
     except (ConnectionError, ValueError) as e:
         raise HTTPException(

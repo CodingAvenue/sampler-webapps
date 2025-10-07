@@ -60,6 +60,11 @@ class QuestionBase(BaseModel):
     choices: Optional[List[str]] = None
     correct_answer_index: Optional[int] = None
 
+class QuestionUpdate(BaseModel):
+    question_text: Optional[str] = None
+    choices: Optional[List[str]] = None
+    correct_answer_index: Optional[int] = None
+
 class Question(QuestionBase):
     id: int
     edel_lock: bool
@@ -131,3 +136,37 @@ class AssessmentDetail(Assessment):
     """
     # story: TextSubmissionDetail # Example of nesting
     pass
+
+# Schemas for AI Endpoints
+class AIEndpointBase(BaseModel):
+    name: str
+    host: str
+    port: int
+    api_endpoint: str
+    model: str
+    is_default: bool = False
+    additional_data: Optional[dict] = None
+
+class AIEndpointCreate(AIEndpointBase):
+    pass
+
+class AIEndpointUpdate(BaseModel):
+    name: Optional[str] = None
+    host: Optional[str] = None
+    port: Optional[int] = None
+    api_endpoint: Optional[str] = None
+    model: Optional[str] = None
+    is_default: Optional[bool] = None
+    additional_data: Optional[dict] = None
+
+
+class AIEndpoint(AIEndpointBase):
+    id: int
+    created_at: datetime
+
+    class Config:
+        orm_mode = True
+
+class AIProviderUserAssignment(BaseModel):
+    user_id: int
+    endpoint_id: int

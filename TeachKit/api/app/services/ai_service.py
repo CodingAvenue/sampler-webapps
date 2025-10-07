@@ -2,19 +2,37 @@ import json
 import httpx
 from typing import List, Optional, Dict, Any, Union
 from pydantic import BaseModel, Field, ValidationError
+from sqlalchemy.orm import Session
 
 from ..config import settings
+from .. import models
 
 class Question(BaseModel):
     question_text: str
     choices: Optional[List[str]] = None
     correct_answer_index: Optional[int] = None
 
-AI_API_URL = f"http://{settings.ai_host}:{settings.ai_port}{settings.ai_api_endpoint}"
-AI_MODEL = settings.ai_model
+def get_ai_endpoint(db: Session, user: Optional[models.User] = None) -> models.AIEndpoint:
+    """
+    Determines the AI endpoint to use based on user assignment or system default.
+    - Prioritizes the first endpoint assigned to the user.
+    - Falls back to the system-wide default endpoint.
+    - If none are found, raises a ValueError.
+    """
+    if user and user.ai_endpoints:
+        return user.ai_endpoints[0]
+
+    default_endpoint = db.query(models.AIEndpoint).filter(models.AIEndpoint.is_default == True).first()
+    if default_endpoint:
+        return default_endpoint
+
+    raise ValueError("No AI endpoint configured. Please set a default AI endpoint in the database.")
 
 
-async def _call_ai_service(prompt: str) -> Dict[str, Any]:
+async def _call_ai_service(
+    prompt: str,
+    endpoint: models.AIEndpoint
+) -> Dict[str, Any]:
     """
     A generic helper to call the external AI service with a given prompt.
     """
@@ -22,12 +40,13 @@ async def _call_ai_service(prompt: str) -> Dict[str, Any]:
     async with httpx.AsyncClient(timeout=60.0) as client:
         try:
             payload = {
-                "model": AI_MODEL,
+                "model": endpoint.model,
                 "prompt": prompt,
                 "stream": False,
                 "format": "json"
             }
-            response = await client.post(AI_API_URL, json=payload)
+            api_url = f"http://{endpoint.host}:{endpoint.port}{endpoint.api_endpoint}"
+            response = await client.post(api_url, json=payload)
             response.raise_for_status()
             data = response.json()
 
@@ -43,7 +62,13 @@ async def _call_ai_service(prompt: str) -> Dict[str, Any]:
             raise ValueError(f"Invalid response from AI service: {e}")
 
 
-async def generate_short_answer_questions(text: str, limit: int, focus_words: Optional[List[str]] = None, grade_level: Optional[str] = None) -> List[Dict[str, Any]]:
+async def generate_short_answer_questions(
+    text: str,
+    limit: int,
+    endpoint: models.AIEndpoint,
+    focus_words: Optional[List[str]] = None,
+    grade_level: Optional[str] = None
+) -> List[Dict[str, Any]]:
     """
     Generates 'Short Answer' style questions for the given text.
     """
@@ -57,7 +82,7 @@ async def generate_short_answer_questions(text: str, limit: int, focus_words: Op
         f"Text: {text}"
     )
 
-    response_data = await _call_ai_service(prompt)
+    response_data = await _call_ai_service(prompt, endpoint)
 
     if "questions" not in response_data or not isinstance(response_data["questions"], list):
         raise ValueError("Invalid response format from AI service: 'questions' key not found or not a list.")
@@ -65,7 +90,14 @@ async def generate_short_answer_questions(text: str, limit: int, focus_words: Op
     return [{"question_text": q} for q in response_data["questions"]]
 
 
-async def generate_multiple_choice_questions(text: str, limit: int, num_choices: int = 4, focus_words: Optional[List[str]] = None, grade_level: Optional[str] = None) -> List[Dict[str, Any]]:
+async def generate_multiple_choice_questions(
+    text: str,
+    limit: int,
+    endpoint: models.AIEndpoint,
+    num_choices: int = 4,
+    focus_words: Optional[List[str]] = None,
+    grade_level: Optional[str] = None
+) -> List[Dict[str, Any]]:
     """
     Generates 'Multiple Choice' style questions for the given text.
     """
@@ -84,7 +116,7 @@ async def generate_multiple_choice_questions(text: str, limit: int, num_choices:
         f"Text: {text}"
     )
 
-    response_data = await _call_ai_service(prompt)
+    response_data = await _call_ai_service(prompt, endpoint)
 
     if "questions" not in response_data or not isinstance(response_data["questions"], list):
         raise ValueError("Invalid response format from AI service: 'questions' key not found or not a list.")
@@ -100,16 +132,20 @@ async def generate_questions(
     text: str,
     question_type: str,
     limit: int,
+    db: Session,
+    user: Optional[models.User] = None,
     focus_words: Optional[List[str]] = None,
-    grade_level: Optional[str] = None
+    grade_level: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """
     Dispatches to the correct question generation function based on question_type.
     """
+    endpoint = get_ai_endpoint(db, user)
+
     if question_type == "short_answer":
-        return await generate_short_answer_questions(text, limit, focus_words, grade_level)
+        return await generate_short_answer_questions(text, limit, endpoint, focus_words, grade_level)
     elif question_type == "multiple_choice":
-        return await generate_multiple_choice_questions(text, limit, focus_words=focus_words, grade_level=grade_level)
+        return await generate_multiple_choice_questions(text, limit, endpoint, focus_words=focus_words, grade_level=grade_level)
     else:
         raise ValueError(f"Unsupported question type: {question_type}")
 

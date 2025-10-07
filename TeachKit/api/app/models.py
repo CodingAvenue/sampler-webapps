@@ -1,6 +1,7 @@
 import enum
 from sqlalchemy import Boolean, Column, Integer, String, DateTime, Text, Float, ForeignKey, JSON, Enum
 from sqlalchemy.orm import relationship
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.sql import func
 from .database import Base
 
@@ -9,6 +10,13 @@ class UserRole(str, enum.Enum):
     ADMINISTRATOR = "administrator"
     CREATOR = "creator"
     EXPLORER = "explorer"
+
+# Association table for the many-to-many relationship between users and AI endpoints
+user_ai_endpoint_association = Table(
+    'user_ai_endpoints', Base.metadata,
+    Column('user_id', Integer, ForeignKey('users.id'), primary_key=True),
+    Column('ai_endpoint_id', Integer, ForeignKey('ai_endpoints.id'), primary_key=True)
+)
 
 # This is the User model, representing a user in the database
 class User(Base):
@@ -25,6 +33,7 @@ class User(Base):
     # Relationship to TextSubmission. 'back_populates' links the relationship in both directions.
     submissions = relationship("TextSubmission", back_populates="user", cascade="all, delete-orphan")
     assessments = relationship("Assessment", back_populates="explorer", cascade="all, delete-orphan")
+    ai_endpoints = relationship("AIEndpoint", secondary=user_ai_endpoint_association, back_populates="users")
 
 # This is the Text Submission model to store readability scores
 class TextSubmission(Base):
@@ -110,3 +119,20 @@ class AssessmentAnswer(Base):
     # Relationships
     assessment = relationship("Assessment", back_populates="answers")
     question = relationship("Question", back_populates="assessment_answers")
+
+# This is the AI Endpoint model to store connection details for AI web services
+class AIEndpoint(Base):
+    __tablename__ = "ai_endpoints"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False, unique=True)
+    host = Column(String, nullable=False)
+    port = Column(Integer, nullable=False)
+    api_endpoint = Column(String, nullable=False)
+    model = Column(String, nullable=False)
+    is_default = Column(Boolean, default=False, nullable=False)
+    additional_data = Column(JSONB, nullable=True) # For any extra configuration
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Relationship to User (many-to-many)
+    users = relationship("User", secondary=user_ai_endpoint_association, back_populates="ai_endpoints")
