@@ -17,6 +17,7 @@ def get_ai_endpoint(db: Session, user: Optional[models.User] = None) -> models.A
     Determines the AI endpoint to use based on user assignment or system default.
     - Prioritizes the first endpoint assigned to the user.
     - Falls back to the system-wide default endpoint.
+    - As a final fallback, uses configuration from the environment (`.env` file).
     - If none are found, raises a ValueError.
     """
     if user and user.ai_endpoints:
@@ -26,7 +27,17 @@ def get_ai_endpoint(db: Session, user: Optional[models.User] = None) -> models.A
     if default_endpoint:
         return default_endpoint
 
-    raise ValueError("No AI endpoint configured. Please set a default AI endpoint in the database.")
+    # Fallback to .env settings if no DB configuration is found
+    if all([settings.ai_host, settings.ai_port, settings.ai_model, settings.ai_api_endpoint]):
+        return models.AIEndpoint(
+            name="Default from .env",
+            host=settings.ai_host,
+            port=settings.ai_port,
+            model=settings.ai_model,
+            api_endpoint=settings.ai_api_endpoint
+        )
+
+    raise ValueError("No AI endpoint configured. Please assign one to the user, set a default AI endpoint in the database, or configure it in your .env file.")
 
 
 async def _call_ai_service(

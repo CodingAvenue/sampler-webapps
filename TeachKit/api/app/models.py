@@ -68,6 +68,7 @@ class Question(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     question_text = Column(Text, nullable=False)
+    question_type = Column(Text, nullable=False)
 
     # New fields for multiple choice questions
     choices = Column(JSON, nullable=True)  # Stores a list of strings for choices

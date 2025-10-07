@@ -35,17 +35,6 @@ def upgrade():
     op.create_index(op.f('ix_users_id'), 'users', ['id'], unique=False)
     op.create_index(op.f('ix_users_username'), 'users', ['username'], unique=True)
 
-    op.create_table('questions',
-    sa.Column('id', sa.Integer(), nullable=False),
-    sa.Column('text', sa.Text(), nullable=False),
-    sa.Column('question_type', sa.String(), nullable=False),
-    sa.Column('choices', sa.JSON(), nullable=True),
-    sa.Column('correct_answer_index', sa.Integer(), nullable=True),
-    sa.Column('edel_lock', sa.Boolean(), nullable=False, server_default=sa.false()),
-    sa.PrimaryKeyConstraint('id')
-    )
-    op.create_index(op.f('ix_questions_id'), 'questions', ['id'], unique=False)
-
     op.create_table('stories',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('text_content', sa.Text(), nullable=False),
@@ -61,6 +50,20 @@ def upgrade():
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_stories_id'), 'stories', ['id'], unique=False)
+
+    op.create_table('questions',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('question_text', sa.Text(), nullable=False),
+    sa.Column('question_type', sa.String(), nullable=False),
+    sa.Column('choices', sa.JSON(), nullable=True),
+    sa.Column('correct_answer_index', sa.Integer(), nullable=True),
+    sa.Column('edel_lock', sa.Boolean(), nullable=False, server_default=sa.false()),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True),
+    sa.Column('stories_id', sa.Integer(), nullable=False),
+    sa.ForeignKeyConstraint(['stories_id'], ['stories.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_questions_id'), 'questions', ['id'], unique=False)
 
     op.create_table('assessments',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -121,10 +124,10 @@ def downgrade():
     op.drop_index(op.f('ix_assessments_id'), table_name='assessments')
     op.drop_table('assessments')
 
-    op.drop_index(op.f('ix_stories_id'), table_name='stories')
-    op.drop_table('stories')
     op.drop_index(op.f('ix_questions_id'), table_name='questions')
     op.drop_table('questions')
+    op.drop_index(op.f('ix_stories_id'), table_name='stories')
+    op.drop_table('stories')
     op.drop_index(op.f('ix_ai_endpoints_id'), table_name='ai_endpoints')
     op.drop_table('ai_endpoints')
     op.drop_index(op.f('ix_users_username'), table_name='users')

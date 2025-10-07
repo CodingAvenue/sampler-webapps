@@ -68,9 +68,9 @@ class QuestionUpdate(BaseModel):
 class Question(QuestionBase):
     id: int
     edel_lock: bool
-
+    question_type: str
     created_at: datetime
-    text_submission_id: int
+    stories_id: int
 
     class Config:
         orm_mode = True

@@ -131,7 +131,7 @@ def delete_question(
     # Find the question within that submission.
     question = db.query(models.Question).filter(
         models.Question.id == question_id,
-        models.Question.text_submission_id == submission.id
+        models.Question.stories_id == submission.id
     ).first()
 
     if question is None:
@@ -244,7 +244,11 @@ async def create_questions_for_submission(
             )
             # Create new question objects and add them to the submission
             for q_data in generated_questions:
-                new_question = models.Question(text_submission_id=submission.id, **q_data)
+                new_question = models.Question(
+                    stories_id=submission.id,
+                    question_type=request_body.question_type.value,
+                    **q_data
+                )
                 db.add(new_question)
         except (ConnectionError, ValueError, ValidationError) as e:
             raise HTTPException(
