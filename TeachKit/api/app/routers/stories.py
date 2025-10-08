@@ -93,6 +93,16 @@ def get_my_stories(current_user: models.User = Depends(get_current_user)):
     """Retrieves all stories for the currently authenticated user."""
     return current_user.stories
 
+@router.get("/public", response_model=List[schemas.StoryDetail])
+def get_public_stories(db: Session = Depends(get_db)):
+    """Retrieves all stories that are marked as public."""
+    stories = db.query(models.Story).filter(
+        models.Story.is_public == True
+    ).order_by(
+        models.Story.submission_date.desc()
+    ).all()
+    return stories
+
 @router.get("/{story_id}", response_model=schemas.StoryDetail)
 def get_story(
     story_id: int,
