@@ -33,7 +33,7 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
-      path: '/submissions/:id/questions',
+      path: '/stories/:id/questions',
       name: 'submission-questions',
       component: QuestionGeneratorPage,
       meta: { requiresAuth: true }

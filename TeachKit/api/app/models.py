@@ -30,17 +30,18 @@ class User(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
-    # Relationship to TextSubmission. 'back_populates' links the relationship in both directions.
-    submissions = relationship("TextSubmission", back_populates="user", cascade="all, delete-orphan")
+    # Relationship to Story. 'back_populates' links the relationship in both directions.
+    stories = relationship("Story", back_populates="user", cascade="all, delete-orphan")
     assessments = relationship("Assessment", back_populates="explorer", cascade="all, delete-orphan")
     ai_endpoints = relationship("AIEndpoint", secondary=user_ai_endpoint_association, back_populates="users")
 
-# This is the Text Submission model to store readability scores
-class TextSubmission(Base):
+# This is the Story model to store text content and readability scores
+class Story(Base):
     __tablename__ = "stories"
 
     id = Column(Integer, primary_key=True, index=True)
     text_content = Column(Text, nullable=False)
+    is_public = Column(Boolean, default=False, nullable=False)
     
     # Readability scores
     flesch_kincaid_grade = Column(Float, nullable=True)
@@ -56,10 +57,10 @@ class TextSubmission(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     
     # Relationship to User. 'back_populates' links the relationship in both directions.
-    user = relationship("User", back_populates="submissions")
+    user = relationship("User", back_populates="stories")
 
-    # Relationship to Question. When a submission is deleted, its questions are also deleted.
-    questions = relationship("Question", back_populates="submission", cascade="all, delete-orphan")
+    # Relationship to Question. When a story is deleted, its questions are also deleted.
+    questions = relationship("Question", back_populates="story", cascade="all, delete-orphan")
     assessments = relationship("Assessment", back_populates="story", cascade="all, delete-orphan")
 
 # This is the Question model to store generated questions for a text submission
@@ -77,11 +78,11 @@ class Question(Base):
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
-    # Foreign Key to link to the TextSubmission model
+    # Foreign Key to link to the Story model
     stories_id = Column(Integer, ForeignKey("stories.id"), nullable=False)
 
-    # Relationship to TextSubmission
-    submission = relationship("TextSubmission", back_populates="questions")
+    # Relationship to Story
+    story = relationship("Story", back_populates="questions")
 
     # Relationship to AssessmentAnswer
     assessment_answers = relationship("AssessmentAnswer", back_populates="question", cascade="all, delete-orphan")
@@ -101,7 +102,7 @@ class Assessment(Base):
 
     # Relationships
     explorer = relationship("User", back_populates="assessments")
-    story = relationship("TextSubmission", back_populates="assessments")
+    story = relationship("Story", back_populates="assessments")
     answers = relationship("AssessmentAnswer", back_populates="assessment", cascade="all, delete-orphan")
 
 # This is the AssessmentAnswer model, storing an explorer's answer to a question

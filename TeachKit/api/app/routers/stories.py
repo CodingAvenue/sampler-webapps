@@ -34,119 +34,134 @@ class QuestionGenerationRequest(BaseModel):
     grade_level: Optional[str] = Field(default=None, description="The desired reading grade level for the questions (e.g., '5th grade').")
 
 router = APIRouter(
-    prefix="/submissions",
-    tags=["Submissions"],
+    prefix="/stories",
+    tags=["Stories"],
 )
 
-def get_submission_for_user(
-    submission_id: int,
+def get_story_for_user(
+    story_id: int,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
-) -> models.TextSubmission:
+) -> models.Story:
     """
-    Dependency to get a submission and verify user access.
+    Dependency to get a story and verify user access.
     """
-    submission = db.query(models.TextSubmission).filter(
-        models.TextSubmission.id == submission_id
+    story = db.query(models.Story).filter(
+        models.Story.id == story_id
     ).first()
 
-    if submission is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
+    if story is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
 
-    if submission.user_id != current_user.id and current_user.role != models.UserRole.ADMINISTRATOR:
+    if story.user_id != current_user.id and current_user.role != models.UserRole.ADMINISTRATOR:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission to access this resource"
         )
-    return submission
+    return story
 
-@router.post("/", response_model=schemas.TextSubmissionResponse, status_code=status.HTTP_201_CREATED)
-def create_submission(
-    text_request: schemas.TextSubmissionRequest,
+@router.post("/", response_model=schemas.StoryResponse, status_code=status.HTTP_201_CREATED)
+def create_story(
+    story_request: schemas.StoryCreateRequest,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
 ):
     """Calculates readability scores for a text and saves it as a new submission."""
     try:
-        raw_scores = _calculate_all_scores(text_request.text)
+        raw_scores = _calculate_all_scores(story_request.text)
 
-        db_submission = models.TextSubmission(
-            text_content=text_request.text,
+        db_story = models.Story(
+            text_content=story_request.text,
             user_id=current_user.id,
             **raw_scores
         )
-        db.add(db_submission)
+        db.add(db_story)
         db.commit()
-        db.refresh(db_submission)
+        db.refresh(db_story)
 
         rounded_scores = {k: round(v, 2) for k, v in raw_scores.items()}
 
         return {
             "scores": rounded_scores,
-            "message": f"All readability scores for your text have been saved as submission #{db_submission.id}"
+            "message": f"All readability scores for your text have been saved as story #{db_story.id}"
         }
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
-@router.get("/", response_model=List[schemas.TextSubmissionDetail])
-def get_my_submissions(current_user: models.User = Depends(get_current_user)):
-    """Retrieves all text submissions for the currently authenticated user."""
-    return current_user.submissions
+@router.get("/", response_model=List[schemas.StoryDetail])
+def get_my_stories(current_user: models.User = Depends(get_current_user)):
+    """Retrieves all stories for the currently authenticated user."""
+    return current_user.stories
 
-@router.get("/{submission_id}", response_model=schemas.TextSubmissionDetail)
-def get_submission(
-    submission_id: int,
-    submission: models.TextSubmission = Depends(get_submission_for_user)
+@router.get("/{story_id}", response_model=schemas.StoryDetail)
+def get_story(
+    story_id: int,
+    story: models.Story = Depends(get_story_for_user)
 ):
-    """Retrieves a specific text submission."""
-    return submission
+    """Retrieves a specific story."""
+    return story
 
-@router.delete("/{submission_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_submission(
-    submission_id: int,
-    submission: models.TextSubmission = Depends(get_submission_for_user),
+@router.delete("/{story_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_story(
+    story_id: int,
+    story: models.Story = Depends(get_story_for_user),
     db: Session = Depends(get_db)
 ):
-    """Deletes a specific text submission for the current user or an admin."""
-    db.delete(submission)
+    """Deletes a specific story for the current user or an admin."""
+    db.delete(story)
     db.commit()
     return
 
-@router.get("/{submission_id}/questions", response_model=List[schemas.Question])
-def get_questions_for_submission(
-    submission: models.TextSubmission = Depends(get_submission_for_user)
+@router.patch("/{story_id}/public", response_model=schemas.StoryDetail)
+def toggle_story_public_status(
+    story: models.Story = Depends(get_story_for_user),
+    db: Session = Depends(get_db)
 ):
-    """Retrieves all questions for a specific text submission."""
-    return submission.questions
+    """
+    Toggles the public visibility of a story.
+    Only the story owner or an administrator can perform this action.
+    """
+    story.is_public = not story.is_public
+    db.commit()
+    db.refresh(story)
+    return story
 
 
-@router.delete("/{submission_id}/questions/{question_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.get("/{story_id}/questions", response_model=List[schemas.Question])
+def get_questions_for_story(
+    story: models.Story = Depends(get_story_for_user)
+):
+    """Retrieves all questions for a specific story."""
+    return story.questions
+
+
+@router.delete("/{story_id}/questions/{question_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_question(
-    submission_id: int,
+    story_id: int,
     question_id: int,
-    submission: models.TextSubmission = Depends(get_submission_for_user),
+    story: models.Story = Depends(get_story_for_user),
     db: Session = Depends(get_db)
 ):
     """Deletes a specific question from a submission."""
     # Find the question within that submission.
     question = db.query(models.Question).filter(
         models.Question.id == question_id,
-        models.Question.stories_id == submission.id
+        models.Question.stories_id == story.id
     ).first()
 
     if question is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found on this submission")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found on this story")
 
     db.delete(question)
     db.commit()
     return
 
-@router.patch("/{submission_id}/questions/{question_id}", response_model=schemas.Question)
+@router.patch("/{story_id}/questions/{question_id}", response_model=schemas.Question)
 def update_question(
-    submission_id: int,
+    story_id: int,
     question_id: int,
     question_update: schemas.QuestionUpdate,
-    submission: models.TextSubmission = Depends(get_submission_for_user),
+    story: models.Story = Depends(get_story_for_user),
     db: Session = Depends(get_db)
 ):
     """
@@ -156,11 +171,11 @@ def update_question(
     # Find the question within that submission.
     question = db.query(models.Question).filter(
         models.Question.id == question_id,
-        models.Question.stories_id == submission.id
+        models.Question.stories_id == story.id
     ).first()
 
     if question is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found on this submission")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found on this story")
 
     if question.edel_lock:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot edit a locked question.")
@@ -173,11 +188,11 @@ def update_question(
     db.refresh(question)
     return question
 
-@router.patch("/{submission_id}/questions/{question_id}/lock", response_model=schemas.Question)
+@router.patch("/{story_id}/questions/{question_id}/lock", response_model=schemas.Question)
 def lock_unlock_question(
-    submission_id: int,
+    story_id: int,
     question_id: int,
-    submission: models.TextSubmission = Depends(get_submission_for_user),
+    story: models.Story = Depends(get_story_for_user),
     db: Session = Depends(get_db)
 ):
     """
@@ -186,26 +201,26 @@ def lock_unlock_question(
     # Find the question within that submission.
     question = db.query(models.Question).filter(
         models.Question.id == question_id,
-        models.Question.stories_id == submission.id
+        models.Question.stories_id == story.id
     ).first()
 
     if question is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found on this submission")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found on this story")
 
     question.edel_lock = not question.edel_lock
     db.commit()
     db.refresh(question)
     return question
 
-@router.post("/{submission_id}/questions", response_model=List[schemas.Question], status_code=status.HTTP_201_CREATED)
-async def create_questions_for_submission(
-    submission_id: int,
+@router.post("/{story_id}/questions", response_model=List[schemas.Question], status_code=status.HTTP_201_CREATED)
+async def create_questions_for_story(
+    story_id: int,
     request_body: QuestionGenerationRequest, # Now accepting a Pydantic model for the body
-    submission: models.TextSubmission = Depends(get_submission_for_user),
+    story: models.Story = Depends(get_story_for_user),
     db: Session = Depends(get_db)
 ):
     """
-    Generates new questions for a submission while keeping questions that are 'locked'.
+    Generates new questions for a story while keeping questions that are 'locked'.
 
    The request body should contain:
     - `limit`: The total number of questions desired after generation (capped at 10).
@@ -214,7 +229,7 @@ async def create_questions_for_submission(
     """
 
     # Count locked questions and check if the requested limit is valid.
-    num_locked_questions = sum(1 for q in submission.questions if q.edel_lock)
+    num_locked_questions = sum(1 for q in story.questions if q.edel_lock)
 
     if request_body.limit < num_locked_questions:
         raise HTTPException(
@@ -224,7 +239,7 @@ async def create_questions_for_submission(
 
     # Delete unlocked questions.
     # We iterate over a copy of the list to safely delete items from the database collection.
-    for q in list(submission.questions):
+    for q in list(story.questions):
         if not q.edel_lock:
             db.delete(q)
 
@@ -234,18 +249,18 @@ async def create_questions_for_submission(
     if num_to_generate > 0:
         try:
             generated_questions: List[Dict[str, Any]] = await ai_service.generate_questions(
-                submission.text_content,
+                story.text_content,
                 question_type=request_body.question_type,
                 limit=num_to_generate,
                 db=db,
-                user=submission.user,
+                user=story.user,
                 focus_words=request_body.focus_words,
                 grade_level=request_body.grade_level
             )
-            # Create new question objects and add them to the submission
+            # Create new question objects and add them to the story
             for q_data in generated_questions:
                 new_question = models.Question(
-                    stories_id=submission.id,
+                    stories_id=story.id,
                     question_type=request_body.question_type.value,
                     **q_data
                 )
@@ -257,6 +272,6 @@ async def create_questions_for_submission(
             )
 
     db.commit()
-    db.refresh(submission)
+    db.refresh(story)
 
-    return submission.questions
+    return story.questions

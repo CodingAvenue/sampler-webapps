@@ -36,9 +36,9 @@ class TokenData(BaseModel):
 class LoginRequest(BaseModel):
     username: str
     password: str
-
-# Schemas for readability score submission
-class TextSubmissionRequest(BaseModel):
+ 
+# Schemas for story submission
+class StoryCreateRequest(BaseModel):
     text: str
 
 class ReadabilityScores(BaseModel):
@@ -49,7 +49,7 @@ class ReadabilityScores(BaseModel):
     smog_grade_level: float
     coleman_liau_index: float
 
-class TextSubmissionResponse(BaseModel):
+class StoryResponse(BaseModel):
     scores: ReadabilityScores
     message: str
 
@@ -75,9 +75,10 @@ class Question(QuestionBase):
     class Config:
         orm_mode = True
 
-class TextSubmissionDetail(BaseModel):
+class StoryDetail(BaseModel):
     id: int
     text_content: str
+    is_public: bool
     submission_date: datetime
     flesch_kincaid_grade: Optional[float]
     flesch_reading_ease: Optional[float]
@@ -134,7 +135,7 @@ class AssessmentDetail(Assessment):
     the story and explorer details if needed in the future.
     For now, it's the same as the base Assessment schema.
     """
-    # story: TextSubmissionDetail # Example of nesting
+    # story: StoryDetail # Example of nesting
     pass
 
 # Schemas for AI Endpoints

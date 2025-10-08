@@ -29,7 +29,7 @@ def start_new_assessment(
     An assessment record is created, but it is not yet completed.
     """
     # Check if the story exists
-    story = db.query(models.TextSubmission).filter(models.TextSubmission.id == assessment_create.story_id).first()
+    story = db.query(models.Story).filter(models.Story.id == assessment_create.story_id).first()
     if not story:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
 

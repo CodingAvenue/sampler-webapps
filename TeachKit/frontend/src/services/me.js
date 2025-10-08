@@ -11,19 +11,19 @@ const meService = {
     }
   },
 
-  async getMySubmissions() {
+  async getMyStories() {
     try {
-      const response = await apiClient.get(`/submissions`);
+      const response = await apiClient.get(`/stories`);
       return response.data;
     } catch (error) {
-      console.error('Error fetching user submissions:', error);
+      console.error('Error fetching user stories:', error);
       throw error;
     }
   },
 
   async getSubmission(submissionId) {
     try {
-      const response = await apiClient.get(`/submissions/${submissionId}`);
+      const response = await apiClient.get(`/stories/${submissionId}`);
       return response.data;
     } catch (error) {
       console.error('Error fetching submission:', error);
@@ -33,7 +33,7 @@ const meService = {
 
   async getSubmissionQuestions(submissionId) {
     try {
-      const response = await apiClient.get(`/submissions/${submissionId}/questions`);
+      const response = await apiClient.get(`/stories/${submissionId}/questions`);
       return response.data;
     } catch (error) {
       console.error('Error fetching submission questions:', error);
@@ -43,7 +43,7 @@ const meService = {
 
   async generateSubmissionQuestions(submissionId, options) {
     try {
-      const response = await apiClient.post(`/submissions/${submissionId}/questions`, options);
+      const response = await apiClient.post(`/stories/${submissionId}/questions`, options);
       return response.data;
     } catch (error) {
       console.error('Error generating submission questions:', error);
@@ -54,7 +54,7 @@ const meService = {
   async lockSubmissionQuestion(submissionId, questionId) {
     try {
       // This will toggle the lock state on the backend
-      const response = await apiClient.patch(`/submissions/${submissionId}/questions/${questionId}/lock`);
+      const response = await apiClient.patch(`/stories/${submissionId}/questions/${questionId}/lock`);
       return response.data;
     } catch (error) {
       console.error('Error toggling lock for submission question:', error);
@@ -62,9 +62,19 @@ const meService = {
     }
   },
 
+  async toggleSubmissionPublic(submissionId) {
+    try {
+      // This will toggle the public state on the backend
+      const response = await apiClient.patch(`/stories/${submissionId}/public`);
+      return response.data;
+    } catch (error) {
+      console.error('Error toggling public for submission:', error);
+      throw error;
+    }
+  },
   async updateSubmissionQuestion(submissionId, questionId, questionData) {
     try {
-      const response = await apiClient.patch(`/submissions/${submissionId}/questions/${questionId}`, questionData);
+      const response = await apiClient.patch(`/stories/${submissionId}/questions/${questionId}`, questionData);
       return response.data;
     } catch (error) {
       console.error('Error updating submission question:', error);
@@ -74,7 +84,7 @@ const meService = {
 
   async deleteSubmissionQuestion(submissionId, questionId) {
     try {
-      const response = await apiClient.delete(`/submissions/${submissionId}/questions/${questionId}`);
+      const response = await apiClient.delete(`/stories/${submissionId}/questions/${questionId}`);
       return response.data;
     } catch (error) {
       console.error('Error deleting submission question:', error);
@@ -84,7 +94,7 @@ const meService = {
 
   async deleteSubmission(submissionId) {
     try {
-      const response = await apiClient.delete(`/submissions/${submissionId}`);
+      const response = await apiClient.delete(`/stories/${submissionId}`);
       return response.data;
     } catch (error) {
       console.error('Error deleting submission:', error);

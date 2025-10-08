@@ -22,7 +22,7 @@ def _calculate_all_scores(text: str) -> dict:
 
 @router.post("/sample", response_model=schemas.ReadabilityScores)
 def sample_readability_score(
-    text_request: schemas.TextSubmissionRequest,
+    story_request: schemas.StoryCreateRequest,
 ):
     """
     Calculates readability scores for a sample text.
@@ -31,7 +31,7 @@ def sample_readability_score(
     It provides a quick way to test the readability scoring.
     """
     try:
-        raw_scores = _calculate_all_scores(text_request.text)
+        raw_scores = _calculate_all_scores(story_request.text)
         
         rounded_scores = {k: round(v, 2) for k, v in raw_scores.items()}
         return rounded_scores

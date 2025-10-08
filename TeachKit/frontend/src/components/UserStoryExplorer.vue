@@ -52,7 +52,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-// import submissionsService from '@/services/submissions'; // Assuming a service to get all submissions
+// import storiesService from '@/services/stories'; // Assuming a service to get all stories
 
 const router = useRouter();
 const stories = ref([]);
@@ -61,9 +61,9 @@ const message = ref('');
 
 onMounted(async () => {
   try {
-    // This assumes a `getAllSubmissions` method exists in a service.
+    // This assumes a `getAllstories` method exists in a service.
     // You might need to create this service and the corresponding API endpoint.
-    // stories.value = await submissionsService.getAllSubmissions();
+    // stories.value = await storiesService.getAllstories();
     stories.value = [];
   } catch (error) {
     console.error('Failed to fetch stories for exploration:', error);

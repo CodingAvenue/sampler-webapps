@@ -14,7 +14,7 @@ router = APIRouter(
 
 @router.post("/sampler", response_model=List[str])
 async def sample_ai_service(
-    text_request: schemas.TextSubmissionRequest,
+    text_request: schemas.StoryCreateRequest,
     db: Session = Depends(get_db),
 ):
     """

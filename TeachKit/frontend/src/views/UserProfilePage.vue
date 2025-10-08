@@ -64,7 +64,7 @@ const fetchStories = async () => {
   isLoadingStories.value = true;
   message.value = '';
   try {
-    stories.value = await meService.getMySubmissions();
+    stories.value = await meService.getMyStories();
   } catch (error) {
     if (error.response && error.response.status === 401) {
       // Unauthorized, likely token expired or invalid

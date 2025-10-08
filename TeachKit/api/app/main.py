@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from .routers import auth, users, readability, ai, submissions, assessments, ai_providers
+from .routers import auth, users, readability, ai, stories, assessments, ai_providers
 
 # Initialize the FastAPI application
 app = FastAPI()
@@ -25,7 +25,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(readability.router)
-app.include_router(submissions.router)
+app.include_router(stories.router)
 app.include_router(ai.router)
 app.include_router(assessments.router)
 app.include_router(ai_providers.router)

@@ -111,7 +111,7 @@ const truncateText = (text, length = 80) => {
   margin-top: 2rem;
 }
 
-/* Styles from UserProfilePage.vue that are specific to the submissions table */
+/* Styles from UserProfilePage.vue that are specific to the stories table */
 table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
 th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
 th { background-color: #f2f2f2; }
