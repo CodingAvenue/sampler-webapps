@@ -61,6 +61,17 @@ const meService = {
       throw error;
     }
   },
+
+  async updateSubmissionQuestion(submissionId, questionId, questionData) {
+    try {
+      const response = await apiClient.patch(`/submissions/${submissionId}/questions/${questionId}`, questionData);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating submission question:', error);
+      throw error;
+    }
+  },
+
   async deleteSubmissionQuestion(submissionId, questionId) {
     try {
       const response = await apiClient.delete(`/submissions/${submissionId}/questions/${questionId}`);

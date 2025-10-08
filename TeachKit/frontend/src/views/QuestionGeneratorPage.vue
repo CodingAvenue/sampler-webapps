@@ -61,6 +61,7 @@
         :questions="questions"
         :submission-id="submission.id"
         @question-deleted="handleQuestionDeleted"
+        @question-updated="handleQuestionUpdated"
         @update-message="handleUpdateMessage"
       />
     </div>
@@ -191,6 +192,13 @@ const handleGenerateQuestions = async () => {
 
 const handleQuestionDeleted = (questionId) => {
   questions.value = questions.value.filter((q) => q.id !== questionId);
+};
+
+const handleQuestionUpdated = (updatedQuestion) => {
+  const index = questions.value.findIndex((q) => q.id === updatedQuestion.id);
+  if (index !== -1) {
+    questions.value[index] = updatedQuestion;
+  }
 };
 
 const handleUpdateMessage = (newMessage) => {

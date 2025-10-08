@@ -1,6 +1,7 @@
 <template>
   <div v-if="questions.length > 0" class="results-container">
     <p v-if="message" class="status-message">{{ message }}</p>
+    <p v-if="editMessage" class="status-message">{{ editMessage }}</p>
 
     <h3>Generated Questions:</h3>
     <table>
@@ -20,6 +21,9 @@
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                   <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
                 </svg>
+              </button>
+              <button @click="handleEditQuestion(question)" class="icon-btn" title="Edit question" :disabled="question.edel_lock">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
               </button>
               <button @click="handleDeleteQuestion(question)" class="icon-btn delete-icon-btn" title="Delete question" :disabled="question.edel_lock">
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
@@ -47,12 +51,21 @@
     :choices="selectedQuestionForChoices.choices"
     :correct_answer_index="selectedQuestionForChoices.correct_answer_index"
     @close="handleCloseChoicesModal" />
+
+  <QuestionEditModal
+    v-if="showEditModal && selectedQuestionForEdit"
+    :question="selectedQuestionForEdit"
+    :submission-id="submissionId"
+    @close="handleCloseEditModal"
+    @question-updated="handleQuestionUpdated"
+  />
 </template>
 
 <script setup>
 import { ref } from 'vue';
 import meService from '@/services/me';
 import QuestionChoicesModal from '@/components/QuestionChoicesModal.vue';
+import QuestionEditModal from '@/components/QuestionEditModal.vue';
 
 const props = defineProps({
   questions: {
@@ -65,10 +78,14 @@ const props = defineProps({
   }
 });
 
-const emit = defineEmits(['question-deleted', 'update-message']);
+const emit = defineEmits(['question-deleted', 'update-message', 'question-updated']);
 
 const showChoicesModal = ref(false);
 const selectedQuestionForChoices = ref(null);
+const showEditModal = ref(false);
+const selectedQuestionForEdit = ref(null);
+const editMessage = ref('');
+
 const message = ref('');
 
 const handleLockQuestion = async (question) => {
@@ -115,6 +132,25 @@ const handleCloseChoicesModal = () => {
   showChoicesModal.value = false;
   selectedQuestionForChoices.value = null;
 };
+
+const handleEditQuestion = (question) => {
+  if (question.edel_lock) return;
+  selectedQuestionForEdit.value = question;
+  showEditModal.value = true;
+};
+
+const handleCloseEditModal = () => {
+  showEditModal.value = false;
+  selectedQuestionForEdit.value = null;
+};
+
+const handleQuestionUpdated = (updatedQuestion) => {
+  emit('question-updated', updatedQuestion);
+  handleCloseEditModal();
+  editMessage.value = 'Question updated successfully.';
+  setTimeout(() => { editMessage.value = '' }, 3000);
+};
+
 </script>
 
 <style scoped>
