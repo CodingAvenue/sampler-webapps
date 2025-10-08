@@ -3,14 +3,14 @@
     <h2>Question Generator</h2>
 
     <div v-if="isLoadingSubmission">
-      <p>Loading submission...</p>
+      <p>Loading story...</p>
     </div>
     <div v-else-if="!submission">
-      <p class="status-message">{{ message || 'Could not load submission.' }}</p>
+      <p class="status-message">{{ message || 'Could not load story.' }}</p>
       <router-link to="/profile">Back to Profile</router-link>
     </div>
     <div v-else class="generator-content">
-      <h3>Submission Text</h3>
+      <h3>Story Text</h3>
       <div class="text-display">
         <pre>{{ submission.text_content }}</pre>
       </div>
@@ -144,10 +144,10 @@ onMounted(async () => {
     if (error.response && error.response.status === 401) {
       authStore.logout();
     } else if (error.response && error.response.status === 404) {
-      message.value = 'Submission not found.';
+      message.value = 'Story not found.';
     } else {
-      message.value = 'Failed to load the submission data.';
-      console.error('Error fetching submission:', error);
+      message.value = 'Failed to load the story data.';
+      console.error('Error fetching story:', error);
     }
   } finally {
     isLoadingSubmission.value = false;

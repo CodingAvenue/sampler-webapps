@@ -84,7 +84,7 @@ const isSubmitDisabled = computed(() => {
 
 const handleTest = async () => {
   if (isSubmitDisabled.value) {
-    message.value = 'Please enter at least 100 characters to create a submission and test readability.';
+    message.value = 'Please enter at least 100 characters to create a story and test readability.';
     return;
   }
   message.value = 'Calculating scores...';
@@ -120,13 +120,13 @@ const handleReset = () => {
 
     <div v-if="!scores" class="action-buttons">
       <button class="create-and-test-btn" @click="handleTest" :disabled="isSubmitDisabled">
-        Create Submission & Test Readability
+        Create Story & Test Readability
       </button>  
-      <RouterLink to="/profile" class="btn">View Submissions in Profile</RouterLink>
+      <RouterLink to="/profile" class="btn">View Stories in Profile</RouterLink>
     </div>
     <div v-else class="action-buttons">
-      <button class="btn" @click="handleReset">Create Another Submission</button>
-      <RouterLink to="/profile" class="btn">View Submissions in Profile</RouterLink>
+      <button class="btn" @click="handleReset">Create Another Story</button>
+      <RouterLink to="/profile" class="btn">View Stories in Profile</RouterLink>
     </div>
 
     <div v-if="scores" class="results-container">

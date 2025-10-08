@@ -46,6 +46,7 @@ def upgrade():
     sa.Column('coleman_liau_index', sa.Float(), nullable=True),
     sa.Column('submission_date', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True),
     sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('is_public', sa.Boolean(), nullable=False, server_default=sa.false()),
     sa.ForeignKeyConstraint(['user_id'], ['users.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
