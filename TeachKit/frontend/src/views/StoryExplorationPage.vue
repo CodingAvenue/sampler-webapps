@@ -1,5 +1,5 @@
 <template>
-  <div class="container">
+  <div class="container exploration-container">
     <div v-if="isLoading">
       <p>Loading story for exploration...</p>
     </div>
@@ -7,47 +7,58 @@
       <p class="status-message">{{ message || 'Could not load the story.' }}</p>
       <router-link to="/profile">Back to Profile</router-link>
     </div>
-    <div v-else class="exploration-content">
+    <div v-else>
       <div class="story-header">
         <h2>Exploring Story</h2>
         <RouterLink to="/profile" class="btn">Back to Exploration List</RouterLink>
       </div>
+      <div class="exploration-layout">
+        <div class="story-panel">
+          <div class="text-display">
+            <h3>Story Text</h3>
+            <pre>{{ story.text_content }}</pre>
+          </div>
+        </div>
 
-      <h3>Story Text</h3>
-      <div class="text-display">
-        <pre>{{ story.text_content }}</pre>
-      </div>
-
-      <div v-if="questions.length > 0" class="questions-section">
-        <h3>Questions</h3>
-        <div v-for="(question, index) in questions" :key="question.id" class="question-item">
-          <p><strong>{{ index + 1 }}. {{ question.question_text }}</strong></p>
-          <div v-if="question.question_type === 'multiple_choice' && question.choices">
-            <div v-for="choice in question.choices" :key="choice.id" class="choice-item">
-              <input type="radio" :name="`question-${question.id}`" :id="`choice-${choice.id}`" :value="choice.id">
-              <label :for="`choice-${choice.id}`">{{ choice.choice_text }}</label>
+        <div class="questions-panel">
+          <div v-if="questions.length > 0 && currentQuestion" class="questions-content-wrapper">
+            <h3>Questions</h3>
+            <div class="question-progress">
+              Question {{ currentQuestionIndex + 1 }} of {{ questions.length }}
+            </div>
+            <div class="question-item">
+              <p><strong>{{ currentQuestion.question_text }}</strong></p>
+              <div v-if="currentQuestion.question_type === 'multiple_choice' && currentQuestion.choices">
+                <div v-for="choice in currentQuestion.choices" :key="choice.id" class="choice-item">
+                  <input type="radio" :name="`question-${currentQuestion.id}`" :id="`choice-${choice.id}`" :value="choice.id" v-model="answers[currentQuestion.id]">
+                  <label :for="`choice-${choice.id}`">{{ choice.choice_text }}</label>
+                </div>
+              </div>
+              <div v-else>
+                <textarea rows="4" placeholder="Your answer..." class="answer-textarea" v-model="answers[currentQuestion.id]"></textarea>
+              </div>
+            </div>
+            <div class="question-navigation">
+              <button @click="prevQuestion" :disabled="currentQuestionIndex === 0" class="btn">Previous</button>
+              <button v-if="currentQuestionIndex < questions.length - 1" @click="nextQuestion" class="btn">Next</button>
+              <button v-else @click="submitAnswers" class="btn submit-btn">Submit Answers</button>
             </div>
           </div>
           <div v-else>
-            <textarea rows="3" placeholder="Your answer..." class="answer-textarea"></textarea>
+            <p class="no-questions-message">This story does not have any questions yet.</p>
           </div>
         </div>
-        <button @click="submitAnswers" class="btn submit-btn">Submit Answers</button>
-      </div>
-      <div v-else>
-        <p>This story does not have any questions yet.</p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import storiesService from '@/services/stories';
 
 const route = useRoute();
-const router = useRouter();
 const story = ref(null);
 const questions = ref([]);
 const isLoading = ref(true);
@@ -63,6 +74,8 @@ onMounted(async () => {
     ]);
     story.value = storyData;
     questions.value = questionsData || [];
+    // Initialize answers object
+    answers.value = questions.value.reduce((acc, q) => ({ ...acc, [q.id]: null }), {});
   } catch (error) {
     console.error('Failed to load story for exploration:', error);
     if (error.response?.status === 404) {
@@ -75,22 +88,52 @@ onMounted(async () => {
   }
 });
 
+const currentQuestionIndex = ref(0);
+const answers = ref({});
+
+const currentQuestion = computed(() => {
+  if (questions.value.length > 0) {
+    return questions.value[currentQuestionIndex.value];
+  }
+  return null;
+});
+
+const nextQuestion = () => {
+  if (currentQuestionIndex.value < questions.value.length - 1) {
+    currentQuestionIndex.value++;
+  }
+};
+
+const prevQuestion = () => {
+  if (currentQuestionIndex.value > 0) {
+    currentQuestionIndex.value--;
+  }
+};
+
 const submitAnswers = () => {
   // This is a placeholder for future implementation
-  alert('Submitting answers is not yet implemented.');
+  console.log('Submitting answers:', answers.value);
+  alert('Submitting answers is not yet implemented. Check the console for the answers object.');
 };
 </script>
 
 <style scoped>
-.exploration-content { margin-top: 1rem; }
+.exploration-container { max-width: 1200px; }
 .story-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-.text-display { background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: var(--border-radius); padding: 1rem; margin-top: 1rem; max-height: 300px; overflow-y: auto; }
-.text-display pre { margin: 0; font-family: inherit; font-size: 1rem; white-space: pre-wrap; word-wrap: break-word; }
-.questions-section { margin-top: 2rem; }
+.exploration-layout { display: flex; gap: 2rem; }
+.story-panel { flex: 1; }
+.questions-panel { flex: 1; display: flex; }
+.text-display { background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: var(--border-radius); padding: 1.5rem; display: flex; flex-direction: column; max-height: 75vh; }
+.text-display h3 { margin-top: 0; }
+.text-display pre { margin: 0; font-family: inherit; font-size: 1rem; white-space: pre-wrap; word-wrap: break-word; overflow-y: auto; flex-grow: 1; }
+.questions-content-wrapper { display: flex; flex-direction: column; justify-content: space-between; flex-grow: 1; background-color: #fdfdfd; border: 1px solid #eee; border-radius: var(--border-radius); padding: 1.5rem; }
+.questions-content-wrapper h3 { margin-top: 0; }
 .question-item { margin-bottom: 1.5rem; }
 .choice-item { margin-bottom: 0.5rem; }
 .choice-item input { margin-right: 0.5rem; }
 .answer-textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: var(--border-radius); font-size: 1rem; margin-top: 0.5rem; }
-.submit-btn { margin-top: 1rem; font-size: 1.1rem; }
 .status-message { color: #d9534f; margin-top: 1rem; }
+.question-progress { font-size: 0.9rem; color: #666; margin-bottom: 1rem; text-align: center; }
+.question-navigation { display: flex; justify-content: space-between; margin-top: auto; padding-top: 1rem; border-top: 1px solid #eee; }
+.no-questions-message { background-color: #fdfdfd; border: 1px solid #eee; border-radius: var(--border-radius); padding: 1.5rem; text-align: center; flex-grow: 1; }
 </style>
