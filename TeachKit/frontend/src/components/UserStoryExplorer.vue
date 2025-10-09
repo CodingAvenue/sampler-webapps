@@ -14,12 +14,6 @@
             <tr>
               <th>Actions</th>
               <th colspan="2">Text</th>
-              <th title="Flesch Reading Ease">FRE</th>
-              <th title="Flesch-Kincaid Grade">FK</th>
-              <th title="Gunning Fog Index">GFI</th>
-              <th title="Automated Readability Index">ARI</th>
-              <th title="SMOG Grade Level">SMOG</th>
-              <th title="Coleman-Liau Index">CLI</th>
             </tr>
           </thead>
           <tbody>
@@ -34,12 +28,6 @@
               <td colspan="2" class="text-content-cell" :title="story.text_content">
                 {{ truncateText(story.text_content) }}
               </td>
-              <td>{{ story.flesch_reading_ease.toFixed(2) }}</td>
-              <td>{{ story.flesch_kincaid_grade.toFixed(2) }}</td>
-              <td>{{ story.gunning_fog_index.toFixed(2) }}</td>
-              <td>{{ story.automated_readability_index.toFixed(2) }}</td>
-              <td>{{ story.smog_grade_level.toFixed(2) }}</td>
-              <td>{{ story.coleman_liau_index.toFixed(2) }}</td>
             </tr>
           </tbody>
         </table>
@@ -52,7 +40,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-// import storiesService from '@/services/stories'; // Assuming a service to get all stories
+import storiesService from '@/services/stories';
 
 const router = useRouter();
 const stories = ref([]);
@@ -61,10 +49,7 @@ const message = ref('');
 
 onMounted(async () => {
   try {
-    // This assumes a `getAllstories` method exists in a service.
-    // You might need to create this service and the corresponding API endpoint.
-    // stories.value = await storiesService.getAllstories();
-    stories.value = [];
+    stories.value = await storiesService.getPublicStories();
   } catch (error) {
     console.error('Failed to fetch stories for exploration:', error);
     message.value = 'Could not load stories for exploration.';
@@ -74,7 +59,7 @@ onMounted(async () => {
 });
 
 const handleStartExploration = (storyId) => {
-  router.push({ name: 'submission-questions', params: { id: storyId } });
+  router.push({ name: 'story-exploration', params: { id: storyId } });
 };
 
 const truncateText = (text, length = 80) => {

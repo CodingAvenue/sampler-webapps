@@ -103,6 +103,42 @@ def get_public_stories(db: Session = Depends(get_db)):
     ).all()
     return stories
 
+@router.get("/public/{story_id}", response_model=schemas.StoryDetail)
+def get_public_story(
+    story_id: int,
+    db: Session = Depends(get_db)
+):
+    """Retrieves a specific public story by its ID."""
+    story = db.query(models.Story).filter(
+        models.Story.id == story_id,
+        models.Story.is_public == True
+    ).first()
+
+    if not story:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Public story not found"
+        )
+    return story
+
+@router.get("/public/{story_id}/questions", response_model=List[schemas.Question])
+def get_public_story_questions(
+    story_id: int,
+    db: Session = Depends(get_db)
+):
+    """Retrieves all questions for a specific public story."""
+    story = db.query(models.Story).filter(
+        models.Story.id == story_id,
+        models.Story.is_public == True
+    ).first()
+
+    if not story:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Public story not found"
+        )
+
+    return story.questions
+
 @router.get("/{story_id}", response_model=schemas.StoryDetail)
 def get_story(
     story_id: int,

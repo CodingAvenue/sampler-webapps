@@ -5,6 +5,7 @@ import ReadabilityTesterPage from '@/views/ReadabilityTesterPage.vue'
 import UserManagementPage from '@/views/UserManagementPage.vue'
 import UserProfilePage from '@/views/UserProfilePage.vue'
 import QuestionGeneratorPage from '@/views/QuestionGeneratorPage.vue'
+import StoryExplorationPage from '@/views/StoryExplorationPage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -39,6 +40,12 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     // Catch-all route to redirect unknown paths to the home page
+    {
+      path: '/explore/:id',
+      name: 'story-exploration',
+      component: StoryExplorationPage,
+      meta: { requiresAuth: true }
+    },
     {
       path: '/:pathMatch(.*)*',
       redirect: '/'
