@@ -66,6 +66,28 @@ def get_my_assessments(
     assessments = query.order_by(models.Assessment.created_at.desc()).all()
     return assessments
 
+@router.get("/{assessment_id}", response_model=schemas.Assessment)
+def get_assessment(
+    assessment_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """
+    Retrieves a specific assessment by its ID.
+    Only the user who took the assessment or an administrator can access it.
+    """
+    assessment = db.query(models.Assessment).filter(models.Assessment.id == assessment_id).first()
+
+    if not assessment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assessment not found")
+
+    # Check for ownership or admin privileges
+    if assessment.explorer_id != current_user.id and current_user.role != models.UserRole.ADMINISTRATOR:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to access this assessment"
+        )
+    return assessment
 
 @router.post("/{assessment_id}/answers", response_model=schemas.Assessment)
 def upsert_assessment_answers(

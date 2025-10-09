@@ -1,7 +1,7 @@
 <template>
   <div class="stories-section">
     <div class="stories-header">
-      <h3>Explore Stories</h3>
+      <h3>Explore Public Stories</h3>
     </div>
     <div v-if="isLoading">
       <p>Loading stories for exploration...</p>
@@ -20,8 +20,8 @@
             <tr v-for="story in stories" :key="story.id">
               <td>
                 <div class="action-buttons">
-                  <button @click="handleStartExploration(story.id)" class="btn" title="Explore this story">
-                    Explore
+                  <button @click="handleExploration(story.id)" class="btn" :title="getButtonTitle(story.id)">
+                    {{ getButtonText(story.id) }}
                   </button>
                 </div>
               </td>
@@ -38,18 +38,26 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import storiesService from '@/services/stories';
+import assessmentsService from '@/services/assessments';
 
 const router = useRouter();
 const stories = ref([]);
+const assessments = ref([]);
 const isLoading = ref(true);
 const message = ref('');
 
 onMounted(async () => {
   try {
-    stories.value = await storiesService.getPublicStories();
+    // Fetch stories and existing assessments concurrently
+    const [storiesData, assessmentsData] = await Promise.all([
+      storiesService.getPublicStories(),
+      assessmentsService.getAssessments('open'), // Fetch open assessments to show "Continue"
+    ]);
+    stories.value = storiesData;
+    assessments.value = assessmentsData;
   } catch (error) {
     console.error('Failed to fetch stories for exploration:', error);
     message.value = 'Could not load stories for exploration.';
@@ -58,8 +66,35 @@ onMounted(async () => {
   }
 });
 
-const handleStartExploration = (storyId) => {
-  router.push({ name: 'story-exploration', params: { id: storyId } });
+const storyAssessments = computed(() => {
+  return new Map(assessments.value.map(assessment => [assessment.story_id, assessment]));
+});
+
+const getButtonText = (storyId) => {
+  return storyAssessments.value.has(storyId) ? 'Continue Exploring' : 'Explore';
+};
+
+const getButtonTitle = (storyId) => {
+  return storyAssessments.value.has(storyId) ? 'Continue your assessment for this story' : 'Start a new assessment for this story';
+};
+
+const handleExploration = async (storyId) => {
+  try {
+    let assessmentId;
+    if (storyAssessments.value.has(storyId)) {
+      // An open assessment already exists, use its ID
+      assessmentId = storyAssessments.value.get(storyId).id;
+    } else {
+      // No open assessment, create a new one
+      const newAssessment = await assessmentsService.createAssessment(storyId);
+      assessmentId = newAssessment.id;
+    }
+
+    router.push({ name: 'story-exploration', params: { id: storyId, assessmentId: assessmentId } });
+  } catch (error) {
+    console.error('Failed to start or continue exploration:', error);
+    message.value = 'Could not start exploration. Please try again.';
+  }
 };
 
 const truncateText = (text, length = 80) => {

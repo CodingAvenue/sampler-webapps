@@ -41,7 +41,7 @@ const router = createRouter({
     },
     // Catch-all route to redirect unknown paths to the home page
     {
-      path: '/explore/:id',
+      path: '/explore/:id/assessment/:assessmentId',
       name: 'story-exploration',
       component: StoryExplorationPage,
       meta: { requiresAuth: true }
