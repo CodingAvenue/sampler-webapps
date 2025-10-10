@@ -1,23 +1,12 @@
-import textstat
 from fastapi import APIRouter, HTTPException
 from .. import schemas
+from ..services import readability_service
 
 # Create an APIRouter instance
 router = APIRouter(
     prefix="/readability",
     tags=["Readability"],
 )
-
-def _calculate_all_scores(text: str) -> dict:
-    """Helper to calculate all readability scores and return them as a dictionary."""
-    return {
-        "flesch_kincaid_grade": textstat.flesch_kincaid_grade(text),
-        "flesch_reading_ease": textstat.flesch_reading_ease(text),
-        "gunning_fog_index": textstat.gunning_fog(text),
-        "automated_readability_index": textstat.automated_readability_index(text),
-        "smog_grade_level": textstat.smog_index(text),
-        "coleman_liau_index": textstat.coleman_liau_index(text),
-    }
 
 
 @router.post("/sample", response_model=schemas.ReadabilityScores)
@@ -31,7 +20,7 @@ def sample_readability_score(
     It provides a quick way to test the readability scoring.
     """
     try:
-        raw_scores = _calculate_all_scores(story_request.text)
+        raw_scores = readability_service.calculate_all_scores(story_request.text)
         
         rounded_scores = {k: round(v, 2) for k, v in raw_scores.items()}
         return rounded_scores

@@ -88,14 +88,30 @@ onMounted(async () => {
 
     // Fetch existing answers for the assessment
     const assessmentData = await assessmentsService.getAssessment(assessmentId);
-    const existingAnswers = assessmentData.answers || {};
+    const existingAnswersArray = assessmentData.answers || [];
 
-    console.log('>>>>>.');
-    console.log(assessmentId);
-    console.log(assessmentData);
+    // Create a map for easy lookup of existing answers by question_id
+    const existingAnswersMap = new Map();
+    for (const answer of existingAnswersArray) {
+      const question = questions.value.find(q => q.id === answer.question_id);
+      if (!question) continue;
+
+      if (question.question_type === 'multiple_choice' && answer.selected_choice_index !== null && question.choices[answer.selected_choice_index]) {
+        existingAnswersMap.set(answer.question_id, question.choices[answer.selected_choice_index].id);
+      } else if (answer.answer_text !== null) {
+        existingAnswersMap.set(answer.question_id, answer.answer_text);
+      }
+    }
 
     // Initialize answers, pre-filling with existing answers
-    answers.value = questions.value.reduce((acc, q) => ({ ...acc, [q.id]: existingAnswers[q.id] || null }), {});
+    const initialAnswers = {};
+    questions.value.forEach(q => {
+      initialAnswers[q.id] = existingAnswersMap.get(q.id) || null;
+    });
+    answers.value = initialAnswers;
+
+    console.log('Answers:', answers.value)
+
   } catch (error) {
     console.error('Failed to load story for exploration:', error);
     if (error.response?.status === 404) {
@@ -138,8 +154,29 @@ const submitAnswers = async () => {
     return;
   }
 
+  const formattedAnswers = Object.keys(answers.value).map(questionId => {
+    const question = questions.value.find(q => q.id === parseInt(questionId));
+    const answerValue = answers.value[questionId];
+
+    const answerPayload = {
+      question_id: parseInt(questionId),
+      answer_text: null,
+      selected_choice_index: null,
+    };
+
+    if (question && question.question_type === 'multiple_choice') {
+      const choiceIndex = question.choices.findIndex(c => c.id === answerValue);
+      if (choiceIndex !== -1) {
+        answerPayload.selected_choice_index = choiceIndex;
+      }
+    } else {
+      answerPayload.answer_text = answerValue;
+    }
+    return answerPayload;
+  });
+
   try {
-    await assessmentsService.submitAnswers(assessmentId, answers.value);
+    await assessmentsService.submitAnswers(assessmentId, formattedAnswers);
     message.value = 'Your answers have been submitted successfully!';
     isSuccessMessage.value = true;
     // Redirect user back to their profile page after successful submission

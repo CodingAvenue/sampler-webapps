@@ -150,12 +150,15 @@ def complete_assessment(
     """
     Finalizes an assessment. This action grades all submitted answers,
     calculates the final score, and marks the assessment as complete.
+    Upon completion, it also automatically creates a pending review record.
     """
     db_assessment = db.query(models.Assessment).filter(models.Assessment.id == assessment_id).first()
 
     if not db_assessment:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assessment not found")
-    if db_assessment.explorer_id != current_user.id:
+    # Allow admin to complete any assessment, but user can only complete their own
+    if (db_assessment.explorer_id != current_user.id and
+            current_user.role not in [models.UserRole.ADMINISTRATOR, models.UserRole.CREATOR]):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission to complete this assessment")
     if db_assessment.completed_at:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This assessment has already been completed")
@@ -176,6 +179,10 @@ def complete_assessment(
     # Calculate score and finalize the assessment
     db_assessment.score = (correct_answers / total_questions) * 100 if total_questions > 0 else 0
     db_assessment.completed_at = datetime.utcnow()
+
+    # Automatically create a pending review for this assessment
+    new_review = models.AssessmentReview(assessment_id=db_assessment.id, is_pending=True)
+    db.add(new_review)
 
     db.commit()
     db.refresh(db_assessment)

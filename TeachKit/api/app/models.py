@@ -22,7 +22,7 @@ user_ai_endpoint_association = Table(
 class User(Base):
     __tablename__ = "users"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     username = Column(String, unique=True, index=True, nullable=False)
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
@@ -39,7 +39,7 @@ class User(Base):
 class Story(Base):
     __tablename__ = "stories"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     text_content = Column(Text, nullable=False)
     is_public = Column(Boolean, default=False, nullable=False)
     
@@ -67,7 +67,7 @@ class Story(Base):
 class Question(Base):
     __tablename__ = "questions"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     question_text = Column(Text, nullable=False)
     question_type = Column(Text, nullable=False)
 
@@ -91,7 +91,7 @@ class Question(Base):
 class Assessment(Base):
     __tablename__ = "assessments"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     score = Column(Float, nullable=True)  # Overall score for the assessment
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     completed_at = Column(DateTime(timezone=True), nullable=True)
@@ -104,12 +104,13 @@ class Assessment(Base):
     explorer = relationship("User", back_populates="assessments")
     story = relationship("Story", back_populates="assessments")
     answers = relationship("AssessmentAnswer", back_populates="assessment", cascade="all, delete-orphan")
+    reviews = relationship("AssessmentReview", back_populates="assessment", cascade="all, delete-orphan")
 
 # This is the AssessmentAnswer model, storing an explorer's answer to a question
 class AssessmentAnswer(Base):
     __tablename__ = "assessment_answers"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     answer_text = Column(Text, nullable=True)  # For short-answer questions
     selected_choice_index = Column(Integer, nullable=True)  # For multiple-choice questions
     is_correct = Column(Boolean, nullable=True)  # Null if not graded, True/False otherwise
@@ -121,12 +122,45 @@ class AssessmentAnswer(Base):
     # Relationships
     assessment = relationship("Assessment", back_populates="answers")
     question = relationship("Question", back_populates="assessment_answers")
+    scores = relationship("AssessmentAnswerScore", back_populates="answer", cascade="all, delete-orphan")
+
+# This is the AssessmentReview model for manual review of assessments
+class AssessmentReview(Base):
+    __tablename__ = "assessment_reviews"
+
+    id = Column(Integer, primary_key=True)
+    is_pending = Column(Boolean, nullable=False, default=True)
+    review_text = Column(Text, nullable=True)
+
+    # Foreign Keys
+    assessment_id = Column(Integer, ForeignKey("assessments.id"), nullable=False)
+
+    # Relationships
+    assessment = relationship("Assessment", back_populates="reviews")
+    scores = relationship("AssessmentAnswerScore", back_populates="review", cascade="all, delete-orphan")
+
+# This is the AssessmentAnswerScore model for scoring individual answers during a review
+class AssessmentAnswerScore(Base):
+    __tablename__ = "assessment_answer_scores"
+
+    id = Column(Integer, primary_key=True)
+    score_value = Column(Float, nullable=True)
+    score_max = Column(Float, nullable=True)
+    score_comments = Column(Text, nullable=True)
+
+    # Foreign Keys
+    assessment_review_id = Column(Integer, ForeignKey("assessment_reviews.id"), nullable=False)
+    assessment_answer_id = Column(Integer, ForeignKey("assessment_answers.id"), nullable=False)
+
+    # Relationships
+    review = relationship("AssessmentReview", back_populates="scores")
+    answer = relationship("AssessmentAnswer", back_populates="scores")
 
 # This is the AI Endpoint model to store connection details for AI web services
 class AIEndpoint(Base):
     __tablename__ = "ai_endpoints"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False, unique=True)
     host = Column(String, nullable=False)
     port = Column(Integer, nullable=False)

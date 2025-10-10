@@ -138,6 +138,46 @@ class AssessmentDetail(Assessment):
     # story: StoryDetail # Example of nesting
     pass
 
+# Schemas for AssessmentAnswerScore
+class AssessmentAnswerScoreBase(BaseModel):
+    score_value: Optional[float] = None
+    score_max: Optional[float] = None
+    score_comments: Optional[str] = None
+
+class AssessmentAnswerScoreCreate(AssessmentAnswerScoreBase):
+    assessment_answer_id: int
+
+class AssessmentAnswerScoreUpdate(AssessmentAnswerScoreBase):
+    pass
+
+class AssessmentAnswerScore(AssessmentAnswerScoreBase):
+    id: int
+    assessment_review_id: int
+    assessment_answer_id: int
+
+    class Config:
+        orm_mode = True
+
+# Schemas for AssessmentReview
+class AssessmentReviewBase(BaseModel):
+    assessment_id: int
+
+class AssessmentReviewCreate(AssessmentReviewBase):
+    review_text: Optional[str] = None
+
+class AssessmentReviewUpdate(BaseModel):
+    is_pending: Optional[bool] = None
+    review_text: Optional[str] = None
+
+class AssessmentReview(AssessmentReviewBase):
+    id: int
+    is_pending: bool
+    review_text: Optional[str] = None
+    scores: List[AssessmentAnswerScore] = []
+
+    class Config:
+        orm_mode = True
+
 # Schemas for AI Endpoints
 class AIEndpointBase(BaseModel):
     name: str

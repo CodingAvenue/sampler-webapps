@@ -23,6 +23,12 @@
                   <button @click="handleExploration(story.id)" class="btn" :title="getButtonTitle(story.id)">
                     {{ getButtonText(story.id) }}
                   </button>
+                  <button
+                    v-if="storyAssessments.has(story.id)"
+                    @click="handleFinalize(story.id)"
+                    class="btn btn-secondary"
+                    :title="getFinalizeButtonTitle(story.id)"
+                  >{{ getFinalizeButtonText(story.id) }}</button>
                 </div>
               </td>
               <td colspan="2" class="text-content-cell" :title="story.text_content">
@@ -49,6 +55,8 @@ const assessments = ref([]);
 const isLoading = ref(true);
 const message = ref('');
 
+const questionTypes = ref(new Map());
+
 onMounted(async () => {
   try {
     // Fetch stories and existing assessments concurrently
@@ -56,6 +64,11 @@ onMounted(async () => {
       storiesService.getPublicStories(),
       assessmentsService.getAssessments('open'), // Fetch open assessments to show "Continue"
     ]);
+
+    for (const story of storiesData) {
+      const questions = await storiesService.getPublicStoryQuestions(story.id);
+      questionTypes.value.set(story.id, questions.map(q => q.question_type));
+    }
     stories.value = storiesData;
     assessments.value = assessmentsData;
   } catch (error) {
@@ -78,6 +91,22 @@ const getButtonTitle = (storyId) => {
   return storyAssessments.value.has(storyId) ? 'Continue your assessment for this story' : 'Start a new assessment for this story';
 };
 
+const getFinalizeButtonText = (storyId) => {
+  const types = questionTypes.value.get(storyId) || [];
+  if (types.includes('short_answer')) {
+    return 'Finalize And Request For Review';
+  }
+  return 'Finalize And Request Score';
+};
+
+const getFinalizeButtonTitle = (storyId) => {
+  const types = questionTypes.value.get(storyId) || [];
+  if (types.includes('short_answer')) {
+    return 'Finalize your answers. A review will be requested.';
+  }
+  return 'Finalize your answers and get your score.';
+};
+
 const handleExploration = async (storyId) => {
   try {
     let assessmentId;
@@ -94,6 +123,24 @@ const handleExploration = async (storyId) => {
   } catch (error) {
     console.error('Failed to start or continue exploration:', error);
     message.value = 'Could not start exploration. Please try again.';
+  }
+};
+
+const handleFinalize = async (storyId) => {
+  const assessment = storyAssessments.value.get(storyId);
+  if (!assessment) return;
+
+  if (!confirm('Are you sure you want to finalize this assessment? This action cannot be undone.')) {
+    return;
+  }
+
+  try {
+    await assessmentsService.completeAssessment(assessment.id);
+    assessments.value = assessments.value.filter(a => a.id !== assessment.id);
+    message.value = 'Assessment finalized successfully!';
+  } catch (error) {
+    console.error('Failed to finalize assessment:', error);
+    message.value = 'Could not finalize the assessment. Please try again.';
   }
 };
 
@@ -117,4 +164,8 @@ th { background-color: #f2f2f2; }
 .text-content-cell { max-width: 350px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
 .action-buttons { display: flex; align-items: center; gap: var(--spacing-2); }
 .btn { font-size: 0.9rem; padding: 5px 10px; }
+.btn-secondary {
+  background-color: #6c757d;
+  color: white;
+}
 </style>

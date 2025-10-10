@@ -1,4 +1,3 @@
-import textstat
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional, Set, Dict, Any
@@ -7,19 +6,7 @@ from enum import Enum
 from .. import models, schemas
 from ..database import get_db
 from ..dependencies import get_current_user
-from ..services import ai_service
-
-
-def _calculate_all_scores(text: str) -> dict:
-    """Helper to calculate all readability scores and return them as a dictionary."""
-    return {
-        "flesch_kincaid_grade": textstat.flesch_kincaid_grade(text),
-        "flesch_reading_ease": textstat.flesch_reading_ease(text),
-        "gunning_fog_index": textstat.gunning_fog(text),
-        "automated_readability_index": textstat.automated_readability_index(text),
-        "smog_grade_level": textstat.smog_index(text),
-        "coleman_liau_index": textstat.coleman_liau_index(text),
-    }
+from ..services import ai_service, readability_service
 
 # Pydantic model for the request body of question generation
 from pydantic import BaseModel, Field, ValidationError
@@ -68,7 +55,7 @@ def create_story(
 ):
     """Calculates readability scores for a text and saves it as a new submission."""
     try:
-        raw_scores = _calculate_all_scores(story_request.text)
+        raw_scores = readability_service.calculate_all_scores(story_request.text)
 
         db_story = models.Story(
             text_content=story_request.text,
