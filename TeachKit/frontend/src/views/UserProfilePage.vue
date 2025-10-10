@@ -18,9 +18,11 @@
         :is-loading="isLoadingStories"
         :message="message"
         @copy-text="handleCopyText"
+        @edit-story="handleEditStory"
         @go-to-questions="handleGoToQuestions"
         @delete-story="handleDeleteStory"
       />
+
 
       <UserStoryExplorer v-else
         :is-loading="isLoadingStories"
@@ -32,6 +34,13 @@
     <div v-else>
       <p>Loading user profile...</p>
     </div>
+
+    <StoryEditModal
+      v-if="showStoryEditModal && editingStory"
+      :story="editingStory"
+      @close="handleCloseStoryEditModal"
+      @story-updated="handleStoryUpdated"
+    />
   </div>
 </template>
 
@@ -43,6 +52,7 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import UserStories from '@/components/UserStories.vue';
 import UserStoryExplorer from '@/components/UserStoryExplorer.vue';
+import StoryEditModal from '@/components/StoryEditModal.vue';
 
 const authStore = useAuthStore();
 const { user } = storeToRefs(authStore);
@@ -51,6 +61,8 @@ const router = useRouter();
 const stories = ref([]);
 const message = ref('');
 const isLoadingStories = ref(true);
+const showStoryEditModal = ref(false);
+const editingStory = ref(null);
 
 const isExplorer = computed(() => user.value?.role === 'explorer');
 
@@ -110,6 +122,28 @@ const handleCopyText = async (text) => {
     message.value = 'Failed to copy text.';
     console.error('Failed to copy text: ', err);
   }
+};
+
+const handleEditStory = (story) => {
+  editingStory.value = story;
+  showStoryEditModal.value = true;
+};
+
+const handleCloseStoryEditModal = () => {
+  showStoryEditModal.value = false;
+  editingStory.value = null;
+};
+
+const handleStoryUpdated = (updatedStory) => {
+  const index = stories.value.findIndex((s) => s.id === updatedStory.id);
+  if (index !== -1) {
+    stories.value[index] = updatedStory;
+  }
+  handleCloseStoryEditModal();
+  message.value = 'Story updated successfully.';
+  setTimeout(() => {
+    if (message.value === 'Story updated successfully.') message.value = '';
+  }, 3000);
 };
 
 const handleGoToQuestions = (submissionId) => {

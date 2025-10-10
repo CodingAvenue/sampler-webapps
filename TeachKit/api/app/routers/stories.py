@@ -134,6 +134,34 @@ def get_story(
     """Retrieves a specific story."""
     return story
 
+@router.put("/{story_id}", response_model=schemas.StoryDetail)
+def update_story_text(
+    story_update: schemas.StoryTextUpdate,
+    story: models.Story = Depends(get_story_for_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Updates the text content of a story.
+
+    When the text is updated, this endpoint will:
+    1. Erase all existing questions associated with the story.
+    2. Recalculate and update the readability scores.
+    """
+    story.text_content = story_update.text
+
+    # Erase existing questions
+    for question in story.questions:
+        db.delete(question)
+
+    # Recalculate and update readability scores
+    new_scores = readability_service.calculate_all_scores(story.text_content)
+    for key, value in new_scores.items():
+        setattr(story, key, value)
+
+    db.commit()
+    db.refresh(story)
+    return story
+
 @router.delete("/{story_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_story(
     story_id: int,

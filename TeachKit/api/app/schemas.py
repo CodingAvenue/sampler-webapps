@@ -41,6 +41,9 @@ class LoginRequest(BaseModel):
 class StoryCreateRequest(BaseModel):
     text: str
 
+class StoryTextUpdate(BaseModel):
+    text: str
+
 class ReadabilityScores(BaseModel):
     flesch_kincaid_grade: float
     flesch_reading_ease: float

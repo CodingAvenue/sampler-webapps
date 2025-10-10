@@ -72,6 +72,17 @@ const meService = {
       throw error;
     }
   },
+
+  async updateSubmission(submissionId, submissionData) {
+    try {
+      const response = await apiClient.put(`/stories/${submissionId}`, submissionData);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating submission:', error);
+      throw error;
+    }
+  },
+
   async updateSubmissionQuestion(submissionId, questionId, questionData) {
     try {
       const response = await apiClient.patch(`/stories/${submissionId}/questions/${questionId}`, questionData);
