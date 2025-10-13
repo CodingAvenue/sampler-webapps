@@ -32,7 +32,9 @@ def start_new_assessment(
     story = db.query(models.Story).filter(models.Story.id == assessment_create.story_id).first()
     if not story:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
-
+    # Check if the story has questions before creating an assessment
+    if not story.questions:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Story has no questions")
     # Create the new assessment, linking it to the current user (explorer) and the story
     db_assessment = models.Assessment(
         story_id=assessment_create.story_id,
