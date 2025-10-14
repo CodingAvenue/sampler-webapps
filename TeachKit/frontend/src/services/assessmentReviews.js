@@ -22,6 +22,17 @@ const assessmentReviewsService = {
       throw error;
     }
   },
+
+  async updateAnswerScore(reviewId, answerId, scoreData) {
+    try {
+      // This endpoint will create or update the score and comment for a specific answer.
+      const response = await apiClient.post(`/reviews/${reviewId}/answers/${answerId}/score`, scoreData);
+      return response.data;
+    } catch (error) {
+      console.error(`Error updating score for answer ${answerId} in review ${reviewId}:`, error);
+      throw error;
+    }
+  },
 };
  
 export default assessmentReviewsService;

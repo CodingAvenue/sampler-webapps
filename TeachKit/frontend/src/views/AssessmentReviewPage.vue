@@ -3,6 +3,7 @@
     <div class="page-header">
       <h2>Story Assessment Review</h2>
       <RouterLink to="/profile" class="btn">Back to Profile</RouterLink>
+      <p v-if="statusMessage" class="status-message" :class="{ 'success': isSuccess }">{{ statusMessage }}</p>
     </div>
 
     <div v-if="isLoading">
@@ -35,18 +36,34 @@
             <div v-else class="answer-content short-answer">
               <p><strong>Explorer's Answer:</strong></p>
               <pre class="user-answer-text">{{ item.answer_text || 'Not answered' }}</pre>
-              <div class="scoring-section">
-                <label :for="`score-${item.question.id}`">Score (0-10):</label>
-                <input
-                  type="number"
-                  :id="`score-${item.question.id}`"
-                  min="0"
-                  max="10"
-                  class="score-input"
-                  placeholder="Score"
+              <div class="scoring-container">
+                <div class="scoring-section">
+                  <label :for="`score-${item.question.id}`">Score (0-10):</label>
+                  <input
+                    type="number"
+                    :id="`score-${item.question.id}`"
+                    min="0"
+                    max="10"
+                    class="score-input"
+                    placeholder="Score"
+                    v-model="item.score"
+                  />
+                </div>
+                <textarea
+                  :id="`comment-${item.question.id}`"
+                  class="comment-input"
+                  rows="2"
+                  placeholder="Add a comment for the score (optional)"
+                  v-model="item.score_comment"
                 />
-                <button class="btn btn-secondary btn-sm">Save Score</button>
               </div>
+              <button 
+                class="btn btn-secondary btn-sm save-score-btn" 
+                @click="handleSaveScore(item)"
+                :disabled="item.isSaving"
+              >
+                {{ item.isSaving ? 'Saving...' : 'Save Score' }}
+              </button>
             </div>
           </div>
           <div class="submission-actions">
@@ -62,21 +79,21 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, nextTick } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
 import assessmentReviewsService from '@/services/assessmentReviews';
 
 const route = useRoute();
 const review = ref(null);
 const isLoading = ref(true);
-const message = ref('');
+const message = ref(''); // For page-level errors
+const statusMessage = ref(''); // For feedback on actions
+const isSuccess = ref(false);
 const storyText = ref('');
 
 onMounted(async () => {
   const reviewId = route.params.reviewId;
   storyText.value = history.state.storyText;
-
-  console.log('Review ID:', reviewId);
 
   if (!reviewId) {
     message.value = 'No assessment ID provided.';
@@ -86,10 +103,12 @@ onMounted(async () => {
 
   try {
     review.value = await assessmentReviewsService.getStoryAssessmentReview(reviewId);
-
-    console.log('Review:', review.value);
-
-
+    // Initialize isSaving state for each answer to manage button state
+    if (review.value && review.value.assessment && review.value.assessment.answers) {
+      review.value.assessment.answers.forEach(answer => {
+        answer.isSaving = false;
+      });
+    }
   } catch (error) {
     console.error('Failed to load review:', error);
     if (error.response?.status === 404) {
@@ -101,10 +120,39 @@ onMounted(async () => {
     isLoading.value = false;
   }
 });
+
+const handleSaveScore = async (answerItem) => {
+  answerItem.isSaving = true;
+  statusMessage.value = '';
+  isSuccess.value = false;
+
+  try {
+    const payload = {
+      score: answerItem.score,
+      score_comment: answerItem.score_comment,
+    };
+    // Assuming the service takes reviewId and answerId
+    await assessmentReviewsService.updateAnswerScore(route.params.reviewId, answerItem.id, payload);
+    statusMessage.value = 'Score saved successfully!';
+    isSuccess.value = true;
+  } catch (error) {
+    console.error('Failed to save score:', error);
+    statusMessage.value = error.response?.data?.message || 'Failed to save score. Please try again.';
+    isSuccess.value = false;
+  } finally {
+    answerItem.isSaving = false;
+    // Clear the message after a few seconds
+    setTimeout(() => {
+      statusMessage.value = '';
+    }, 3000);
+  }
+};
 </script>
 
 <style scoped>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+.page-header .status-message { margin: 0; padding: 0.5rem 1rem; border-radius: var(--border-radius); color: white; }
+.page-header .status-message.success { background-color: #5cb85c; }
 .review-layout { display: flex; gap: 2rem; }
 .story-panel { flex: 1; }
 .review-panel { flex: 1.5; }
@@ -118,9 +166,23 @@ onMounted(async () => {
 .answer-content.mcq .correct { color: #5cb85c; }
 .answer-content.mcq .incorrect { color: #d9534f; }
 .user-answer-text { background-color: #f0f0f0; padding: 0.5rem; border-radius: var(--border-radius); white-space: pre-wrap; word-wrap: break-word; margin-top: 0.5rem; }
-.scoring-section { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; }
-.score-input { width: 80px; padding: 5px; }
+.scoring-container { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
+.scoring-section { display: flex; align-items: center; gap: 0.5rem; }
+.score-input, .comment-input {
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: var(--border-radius);
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+.score-input { width: 100px; }
+.comment-input { width: 100%; resize: vertical; }
 .btn-sm { font-size: 0.8rem; padding: 4px 8px; }
+.save-score-btn {
+  margin-top: 0.5rem;
+  align-self: flex-start;
+}
 .submission-actions { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #eee; text-align: right; }
-.status-message { color: #d9534f; }
+.status-message { color: #d9534f; } /* For errors */
+.status-message.success { color: #5cb85c; } /* For success */
 </style>

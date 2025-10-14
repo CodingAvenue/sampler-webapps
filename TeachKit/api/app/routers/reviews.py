@@ -206,3 +206,42 @@ def upsert_answer_scores(
     db.commit()
     db.refresh(review)
     return review
+
+@router.put("/{review_id}/answers/{answer_id}/score", response_model=schemas.AssessmentAnswerScore)
+def upsert_single_answer_score(
+    review_id: int,
+    answer_id: int,
+    score_in: schemas.AssessmentAnswerScoreBase,
+    review: models.AssessmentReview = Depends(get_review_for_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Creates or updates the score for a single answer within a specific review.
+    This provides a more granular way to score answers one by one.
+    """
+    # The `get_review_for_user` dependency already validates the review_id and user access.
+
+    # Ensure the answer belongs to the assessment being reviewed.
+    answer = db.query(models.AssessmentAnswer).filter(models.AssessmentAnswer.id == answer_id).first()
+    if not answer or answer.assessment_id != review.assessment_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Answer ID {answer_id} does not belong to the assessment under review.")
+
+    # Check if a score for this answer already exists in this review.
+    db_score = db.query(models.AssessmentAnswerScore).filter(
+        models.AssessmentAnswerScore.assessment_review_id == review_id,
+        models.AssessmentAnswerScore.assessment_answer_id == answer_id
+    ).first()
+
+    if db_score:
+        # Update existing score
+        update_data = score_in.dict(exclude_unset=True)
+        for key, value in update_data.items():
+            setattr(db_score, key, value)
+    else:
+        # Create new score
+        db_score = models.AssessmentAnswerScore(assessment_review_id=review_id, assessment_answer_id=answer_id, **score_in.dict())
+        db.add(db_score)
+
+    db.commit()
+    db.refresh(db_score)
+    return db_score

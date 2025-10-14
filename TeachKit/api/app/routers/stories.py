@@ -145,11 +145,17 @@ def update_story_text(
 
     When the text is updated, this endpoint will:
     1. Erase all existing questions associated with the story.
-    2. Recalculate and update the readability scores.
+    2. Erase all existing assessments (and their answers) for the story.
+    3. Recalculate and update the readability scores.
     """
     story.text_content = story_update.text
 
+    # Erase existing assessments. The cascade will handle their answers and reviews.
+    for assessment in story.assessments:
+        db.delete(assessment)
+
     # Erase existing questions
+    # The cascade will handle related assessment answers, but assessments are already being deleted.
     for question in story.questions:
         db.delete(question)
 

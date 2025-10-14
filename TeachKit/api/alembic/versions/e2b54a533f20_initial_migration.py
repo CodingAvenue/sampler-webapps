@@ -102,7 +102,7 @@ def upgrade():
     sa.Column('assessment_review_id', sa.Integer(), nullable=False),
     sa.Column('assessment_answer_id', sa.Integer(), nullable=False),
     sa.Column('score_value', sa.Float(), nullable=True),
-    sa.Column('score_max', sa.Float(), nullable=True),
+    sa.Column('score_max', sa.Float(), nullable=True, server_default='10'),
     sa.Column('score_comments', sa.Text(), nullable=True),
     sa.ForeignKeyConstraint(['assessment_answer_id'], ['assessment_answers.id'], ),
     sa.ForeignKeyConstraint(['assessment_review_id'], ['assessment_reviews.id'], ),

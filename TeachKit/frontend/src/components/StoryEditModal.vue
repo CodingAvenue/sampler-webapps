@@ -9,7 +9,7 @@
           <label for="story_text">Story Text</label>
           <textarea id="story_text" v-model="editableStory.text_content" rows="10" required></textarea>
           <p class="warning-message">
-            Warning: Updating the story text will rescore the readability of the story and will remove all existing questions of the story.
+            Warning: Updating the story text will rescore the readability of the story and will remove all existing questions of the story as well as all related assessments and assessment answers.
           </p>
         </div>
 
