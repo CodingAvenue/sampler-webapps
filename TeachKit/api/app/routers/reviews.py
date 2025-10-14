@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.orm import joinedload, subqueryload
 from typing import List
 
 from .. import models, schemas
@@ -83,12 +84,75 @@ def get_all_reviews(
     reviews = query.order_by(models.AssessmentReview.id.desc()).all()
     return reviews
 
+@router.get("/story-assessment-reviews", response_model=List[schemas.StoryReviewDetail])
+def get_story_assessment_reviews(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """
+    Retrieves reviews for assessments linked to stories owned by the current user (creator/admin).
+    """
+    if current_user.role not in [models.UserRole.ADMINISTRATOR, models.UserRole.CREATOR]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to access this resource."
+        )
+
+    # Query to join reviews with assessments, stories, and the explorer (user who took assessment)
+    results = db.query(
+        models.AssessmentReview,
+        models.Story.text_content,
+        models.User.username,
+        models.Assessment.explorer_id,
+        models.Assessment.completed_at,
+        models.Story.id
+    ).join(
+        models.Assessment, models.AssessmentReview.assessment_id == models.Assessment.id
+    ).join(
+        models.Story, models.Assessment.story_id == models.Story.id
+    ).join(
+        models.User, models.Assessment.explorer_id == models.User.id
+    ).filter(models.Story.user_id == current_user.id).order_by(models.AssessmentReview.id.desc()).all()
+
+    # Format the results into the response model
+    response = [schemas.StoryReviewDetail(
+        review_id=review.id, assessment_id=review.assessment_id, is_pending=review.is_pending,
+        story_text=story_text, explorer_username=explorer_username, explorer_id=explorer_id,
+        completed_at=completed_at, story_id=story_id
+    ) for review, story_text, explorer_username, explorer_id, completed_at, story_id in results]
+
+    return response
+
 @router.get("/{review_id}", response_model=schemas.AssessmentReview)
 def get_review(review: models.AssessmentReview = Depends(get_review_for_user)):
     """
     Retrieves a specific assessment review by its ID.
     """
     return review
+
+@router.get("/{review_id}/detail", response_model=schemas.AssessmentReviewDetail)
+def get_review_detail(
+    review: models.AssessmentReview = Depends(get_review_for_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Retrieves a specific assessment review along with the full context of the
+    assessment, including the story, explorer, answers, and questions.
+    Requires ADMIN or CREATOR role.
+    """
+    # The `get_review_for_user` dependency already fetches the review.
+    # We can use its ID to fetch it again with all the relationships we need.
+    detailed_review = db.query(models.AssessmentReview).filter(
+        models.AssessmentReview.id == review.id
+    ).options(
+        subqueryload(models.AssessmentReview.scores),
+        joinedload(models.AssessmentReview.assessment).joinedload(models.Assessment.story),
+        joinedload(models.AssessmentReview.assessment).joinedload(models.Assessment.explorer),
+        joinedload(models.AssessmentReview.assessment).subqueryload(models.Assessment.answers).joinedload(models.AssessmentAnswer.question)
+    ).first()
+
+    return detailed_review
+
 
 @router.put("/{review_id}", response_model=schemas.AssessmentReview)
 def update_review(

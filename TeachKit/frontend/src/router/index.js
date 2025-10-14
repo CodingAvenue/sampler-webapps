@@ -6,6 +6,7 @@ import UserManagementPage from '@/views/UserManagementPage.vue'
 import UserProfilePage from '@/views/UserProfilePage.vue'
 import QuestionGeneratorPage from '@/views/QuestionGeneratorPage.vue'
 import StoryExplorationPage from '@/views/StoryExplorationPage.vue'
+import AssessmentReviewPage from '@/views/AssessmentReviewPage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -45,6 +46,12 @@ const router = createRouter({
       name: 'story-exploration',
       component: StoryExplorationPage,
       meta: { requiresAuth: true }
+    },
+    {
+      path: '/assessments-review/:reviewId',
+      name: 'assessment-review',
+      component: AssessmentReviewPage,
+      meta: { requiresAuth: true } // Potentially requiresAdmin or specific role
     },
     {
       path: '/:pathMatch(.*)*',

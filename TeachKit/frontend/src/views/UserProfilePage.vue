@@ -22,6 +22,11 @@
         @go-to-questions="handleGoToQuestions"
         @delete-story="handleDeleteStory"
       />
+      <UserAssessmentReviews v-if="user.role !== 'explorer'"
+        :reviews="assessmentReviews"
+        :is-loading="isLoadingReviews"
+        @review-assessment="handleReviewAssessment"
+      />
 
 
       <UserStoryExplorer v-else
@@ -48,11 +53,14 @@
 import { ref, watch, computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import meService from '@/services/me';
+import assessmentReviewsService from '@/services/assessmentReviews';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import UserStories from '@/components/UserStories.vue';
 import UserStoryExplorer from '@/components/UserStoryExplorer.vue';
+import UserAssessmentReviews from '@/components/UserAssessmentReviews.vue';
 import StoryEditModal from '@/components/StoryEditModal.vue';
+import AssessmentReviewPage from './AssessmentReviewPage.vue';
 
 const authStore = useAuthStore();
 const { user } = storeToRefs(authStore);
@@ -60,7 +68,9 @@ const router = useRouter();
 
 const stories = ref([]);
 const message = ref('');
+const assessmentReviews = ref([]);
 const isLoadingStories = ref(true);
+const isLoadingReviews = ref(true);
 const showStoryEditModal = ref(false);
 const editingStory = ref(null);
 
@@ -90,12 +100,33 @@ const fetchStories = async () => {
   }
 };
 
+const fetchAssessmentReviews = async () => {
+  if (isExplorer.value) {
+    isLoadingReviews.value = false;
+    return;
+  }
+  isLoadingReviews.value = true;
+  try {
+    assessmentReviews.value = await assessmentReviewsService.getStoryAssessmentReviews();
+  } catch (error) {
+    if (error.response && error.response.status === 401) {
+      authStore.logout();
+    } else {
+      // Silently fail or set a different message variable if you don't want to overwrite the stories message
+      console.error('Error fetching assessment reviews:', error);
+    }
+  } finally {
+    isLoadingReviews.value = false;
+  }
+};
+
 watch(
   user,
   (currentUser) => {
-    // We only fetch stories here if the user is NOT an explorer.
+    // We only fetch data here if the user is NOT an explorer.
     if (currentUser && !isExplorer.value) {
       fetchStories();
+      fetchAssessmentReviews();
     } else {
       stories.value = [];
     }
@@ -148,6 +179,10 @@ const handleStoryUpdated = (updatedStory) => {
 
 const handleGoToQuestions = (submissionId) => {
   router.push({ name: 'submission-questions', params: { id: submissionId } });
+};
+
+const handleReviewAssessment = ({ reviewId, storyText }) => {
+  router.push({ name: 'assessment-review', params: { reviewId }, state: { storyText } });
 };
 
 const handleDeleteStory = async (storyId) => {

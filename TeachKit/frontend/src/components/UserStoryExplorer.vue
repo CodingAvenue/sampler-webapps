@@ -20,11 +20,17 @@
             <tr v-for="story in stories" :key="story.id">
               <td>
                 <div class="action-buttons">
-                  <button @click="handleExploration(story.id)" class="btn" :title="getButtonTitle(story.id)">
+                  <button
+                    @click="handleExploration(story.id)"
+                    class="btn"
+                    :class="getButtonClass(story.id)"
+                    :title="getButtonTitle(story.id)"
+                    :disabled="isExploreButtonDisabled(story.id)"
+                  >
                     {{ getButtonText(story.id) }}
                   </button>
                   <button
-                    v-if="storyAssessments.has(story.id)"
+                    v-if="shouldShowFinalizeButton(story.id)"
                     @click="handleFinalize(story.id)"
                     class="btn btn-secondary"
                     :title="getFinalizeButtonTitle(story.id)"
@@ -54,7 +60,7 @@ const stories = ref([]);
 const assessments = ref([]);
 const isLoading = ref(true);
 const message = ref('');
-
+const storyQuestions = ref(new Map());
 const questionTypes = ref(new Map());
 
 onMounted(async () => {
@@ -62,12 +68,13 @@ onMounted(async () => {
     // Fetch stories and existing assessments concurrently
     const [storiesData, assessmentsData] = await Promise.all([
       storiesService.getPublicStories(),
-      assessmentsService.getAssessments('open'), // Fetch open assessments to show "Continue"
+      assessmentsService.getAssessments('all'), // Fetch open assessments to show "Continue"
     ]);
 
     for (const story of storiesData) {
       const questions = await storiesService.getPublicStoryQuestions(story.id);
-      questionTypes.value.set(story.id, questions.map(q => q.question_type));
+      storyQuestions.value.set(story.id, questions || []);
+      questionTypes.value.set(story.id, (questions || []).map(q => q.question_type));
     }
     stories.value = storiesData;
     assessments.value = assessmentsData;
@@ -84,11 +91,30 @@ const storyAssessments = computed(() => {
 });
 
 const getButtonText = (storyId) => {
-  return storyAssessments.value.has(storyId) ? 'Continue Exploring' : 'Explore';
+  const assessment = storyAssessments.value.get(storyId);
+  if (assessment?.completed_at) return 'Completed';
+  if (assessment) return 'Continue Exploring';
+  return 'Explore';
 };
 
 const getButtonTitle = (storyId) => {
-  return storyAssessments.value.has(storyId) ? 'Continue your assessment for this story' : 'Start a new assessment for this story';
+  const assessment = storyAssessments.value.get(storyId);
+  if (assessment?.completed_at) return 'You have already completed the assessment for this story.';
+  if (assessment) return 'Continue your assessment for this story';
+  return 'Start a new assessment for this story';
+};
+
+const getButtonClass = (storyId) => {
+  const assessment = storyAssessments.value.get(storyId);
+  if (assessment?.completed_at) {
+    return 'btn-completed';
+  }
+  return '';
+};
+
+const isExploreButtonDisabled = (storyId) => {
+  const assessment = storyAssessments.value.get(storyId);
+  return !!assessment?.completed_at;
 };
 
 const getFinalizeButtonText = (storyId) => {
@@ -107,7 +133,20 @@ const getFinalizeButtonTitle = (storyId) => {
   return 'Finalize your answers and get your score.';
 };
 
+const shouldShowFinalizeButton = (storyId) => {
+  const assessment = storyAssessments.value.get(storyId);
+  // Show finalize button only if an assessment exists and it's not completed.
+  return assessment && !assessment.completed_at;
+};
+
 const handleExploration = async (storyId) => {
+  const questions = storyQuestions.value.get(storyId);
+  if (!questions || questions.length === 0) {
+    message.value = 'This story has no questions and cannot be explored yet.';
+    return;
+  }
+  message.value = ''; // Clear previous messages
+
   try {
     let assessmentId;
     if (storyAssessments.value.has(storyId)) {
@@ -167,5 +206,11 @@ th { background-color: #f2f2f2; }
 .btn-secondary {
   background-color: #6c757d;
   color: white;
+}
+.btn-completed {
+  background-color: #5cb85c;
+  color: white;
+  cursor: not-allowed;
+  opacity: 0.8;
 }
 </style>

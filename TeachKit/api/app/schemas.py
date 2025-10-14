@@ -25,6 +25,14 @@ class UserInDB(UserBase):
     class Config:
         orm_mode = True
 
+class User(BaseModel):
+    id: int
+    username: str
+    email: EmailStr
+    role: UserRole
+    class Config:
+        orm_mode = True
+
 # Schemas for authentication
 class Token(BaseModel):
     access_token: str
@@ -128,6 +136,7 @@ class Assessment(AssessmentBase):
     created_at: datetime
     completed_at: Optional[datetime] = None
     answers: List[AssessmentAnswer] = []
+    explorer: User
 
     class Config:
         orm_mode = True
@@ -140,6 +149,22 @@ class AssessmentDetail(Assessment):
     """
     # story: StoryDetail # Example of nesting
     pass
+
+class AssessmentAnswerWithQuestion(AssessmentAnswer):
+    """
+    Extends AssessmentAnswer to include the full Question object.
+    """
+    question: Question
+
+    class Config:
+        orm_mode = True
+
+class AssessmentWithAnswersAndQuestions(Assessment):
+    """
+    Extends Assessment to include answers with their corresponding questions.
+    """
+    answers: List[AssessmentAnswerWithQuestion] = []
+
 
 # Schemas for AssessmentAnswerScore
 class AssessmentAnswerScoreBase(BaseModel):
@@ -178,6 +203,26 @@ class AssessmentReview(AssessmentReviewBase):
     review_text: Optional[str] = None
     scores: List[AssessmentAnswerScore] = []
 
+    class Config:
+        orm_mode = True
+
+class AssessmentReviewDetail(AssessmentReview):
+    """
+    A detailed view of a review, including the full assessment context.
+    """
+    assessment: AssessmentWithAnswersAndQuestions
+    class Config:
+        orm_mode = True
+
+class StoryReviewDetail(BaseModel):
+    review_id: int
+    assessment_id: int
+    is_pending: bool
+    story_id: int
+    story_text: str
+    explorer_username: str
+    explorer_id: int
+    completed_at: Optional[datetime]
     class Config:
         orm_mode = True
 
