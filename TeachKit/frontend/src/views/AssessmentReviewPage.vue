@@ -3,7 +3,6 @@
     <div class="page-header">
       <h2>Story Assessment Review</h2>
       <RouterLink to="/profile" class="btn">Back to Profile</RouterLink>
-      <p v-if="statusMessage" class="status-message" :class="{ 'success': isSuccess }">{{ statusMessage }}</p>
     </div>
 
     <div v-if="isLoading">
@@ -27,49 +26,53 @@
           <p>Answers Reviewed: {{ reviewProgress.reviewed }} / {{ reviewProgress.total }}</p>
         </div>
 
-        <div v-if="review.assessment.answers.length > 0" class="answers-list">
-          <div v-for="(item, index) in review.assessment.answers" :key="item.id" class="answer-item">
-            <p><strong>Question {{ index + 1 }}:</strong> {{ item.question.question_text }}</p>
+        <div v-if="reviewItems.length > 0" class="answers-list">
+          <div v-for="(item, index) in reviewItems" :key="item.answerItem.id" class="answer-item">
+            <p><strong>Question {{ index + 1 }}:</strong> {{ item.answerItem.question.question_text }}</p>
             
-            <div v-if="item.question.question_type === 'multiple_choice'" class="answer-content mcq">
-              <p><strong>User's Answer:</strong> {{ item.answer.selected_choice_index || 'Not answered' }}</p>
-              <p :class="item.answer.is_correct ? 'correct' : 'incorrect'">
-                <strong>Result:</strong> {{ item.is_correct ? 'Correct' : 'Incorrect' }}
+            <div v-if="item.answerItem.question.question_type === 'multiple_choice'" class="answer-content mcq">
+              <p><strong>User's Answer:</strong> {{ item.answerItem.answer.selected_choice_index ?? 'Not answered' }}</p>
+              <p :class="item.answerItem.answer.is_correct ? 'correct' : 'incorrect'">
+                <strong>Result:</strong> {{ item.answerItem.is_correct ? 'Correct' : 'Incorrect' }}
               </p>
             </div>
 
             <div v-else class="answer-content short-answer">
               <p><strong>Explorer's Answer:</strong></p>
-              <pre class="user-answer-text">{{ item.answer_text || 'Not answered' }}</pre>
+              <pre class="user-answer-text">{{ item.answerItem.answer_text || 'Not answered' }}</pre>
               <div class="scoring-container">
                 <div class="scoring-section">
-                  <label :for="`score-${item.question.id}`">Score (0-10):</label>
+                  <label :for="`score-${item.answerItem.question.id}`">Score (0-10):</label>
                   <input
                     type="number"
-                    :id="`score-${item.question.id}`"
+                    :id="`score-${item.answerItem.question.id}`"
                     min="0"
                     max="10"
                     class="score-input"
-                    placeholder="Score"
-                    v-model="item.score"
+                    v-model="item.scoreItem.score_value"
                   />
-                  <span v-if="item.isSaved" class="saved-indicator" title="Score has been saved">✔</span>
+                  <span v-if="item.answerItem.isSaved" class="saved-indicator" title="Score has been saved">✔</span>
                 </div>
                 <textarea
-                  :id="`comment-${item.question.id}`"
+                  :id="`comment-${item.answerItem.question.id}`"
                   class="comment-input"
                   rows="2"
                   placeholder="Add a comment for the score (optional)"
-                  v-model="item.score_comment"
+                  v-model="item.scoreItem.score_comments"
                 />
               </div>
-              <button 
-                class="btn btn-secondary btn-sm save-score-btn" 
-                @click="handleSaveScore(item)"
-                :disabled="item.isSaving"
-              >
-                {{ item.isSaving ? 'Saving...' : 'Save Score' }}
-              </button>
+              <div class="save-action-container">
+                <button 
+                  class="btn btn-secondary btn-sm save-score-btn" 
+                  @click="handleSaveScore(item.answerItem, item.scoreItem)"
+                  :disabled="item.answerItem.isSaving"
+                >
+                  {{ item.answerItem.isSaving ? 'Saving...' : 'Save Score' }}
+                </button>
+                <span v-if="item.answerItem.saveStatusMessage" class="item-status-message" :class="{ 'success': item.answerItem.saveStatusIsSuccess }">
+                  {{ item.answerItem.saveStatusMessage }}
+                </span>
+              </div>
             </div>
           </div>
           <div class="submission-actions">
@@ -109,13 +112,23 @@ const router = useRouter();
 const review = ref(null);
 const isLoading = ref(true);
 const message = ref(''); // For page-level errors
-const statusMessage = ref(''); // For feedback on actions
-const isSuccess = ref(false);
 const storyText = ref('');
 
 const showCompleteReviewModal = ref(false);
 const isCompletingReview = ref(false);
 const completeReviewError = ref('');
+
+const reviewItems = computed(() => {
+  if (!review.value || !review.value.assessment.answers || !review.value.scores) {
+    return [];
+  }
+  // Combine answers and scores into a single iterable structure
+  return review.value.assessment.answers.map((answer, index) => {
+    // Assuming the order of answers and scores from the backend is consistent
+    const score = review.value.scores[index] || { score_value: null, score_comments: '' };
+    return { answerItem: answer, scoreItem: score };
+  });
+});
 
 onMounted(async () => {
   const reviewId = route.params.reviewId;
@@ -135,6 +148,8 @@ onMounted(async () => {
         answer.isSaving = false;
         // A score is considered 'saved' if it has a non-null value upon loading.
         answer.isSaved = answer.score !== null && answer.score !== undefined;
+        answer.saveStatusMessage = '';
+        answer.saveStatusIsSuccess = false;
       });
     }
   } catch (error) {
@@ -149,90 +164,91 @@ onMounted(async () => {
   }
 });
 
-const handleSaveScore = async (answerItem) => {
+const handleSaveScore = async (answerItem, scoreItem) => {
   answerItem.isSaving = true;
-  statusMessage.value = '';
-  isSuccess.value = false;
+  answerItem.saveStatusMessage = '';
+  answerItem.saveStatusIsSuccess = false;
 
   try {
     const payload = {
-      score_value: answerItem.score,
-      score_comments: answerItem.score_comment,
+      score_value: scoreItem.score_value,
+      score_comments: scoreItem.score_comments,
     };
-    // Assuming the service takes reviewId and answerId
     const updatedAnswer = await assessmentReviewsService.updateAnswerScore(route.params.reviewId, answerItem.id, payload);
-    statusMessage.value = 'Score saved successfully!';
-    isSuccess.value = true;
-
-    console.log('>>>>>');
-    console.log(updatedAnswer);
-    console.log('<<<<<');
-
-
-    // Update the local answer item with the response from the server
-    answerItem.score = updatedAnswer.score_value;
-    answerItem.score_comment = updatedAnswer.score_comments;
+    answerItem.saveStatusMessage = 'Score saved successfully!';
+    answerItem.saveStatusIsSuccess = true;
+    scoreItem.score_value = updatedAnswer.score_value;
+    scoreItem.score_comments = updatedAnswer.score_comments;
     // A score is considered 'saved' if it has a non-null value.
-    answerItem.isSaved = updatedAnswer.score !== null && updatedAnswer.score !== undefined;
+    answerItem.isSaved = updatedAnswer.score_value !== null && updatedAnswer.score_value !== undefined;
   } catch (error) {
     console.error('Failed to save score:', error);
-    statusMessage.value = error.response?.data?.message || 'Failed to save score. Please try again.';
-    isSuccess.value = false;
+    answerItem.saveStatusMessage = error.response?.data?.message || 'Failed to save score.';
+    answerItem.saveStatusIsSuccess = false;
   } finally {
     answerItem.isSaving = false;
     // Clear the message after a few seconds
     setTimeout(() => {
-      statusMessage.value = '';
+      answerItem.saveStatusMessage = '';
     }, 3000);
   }
 };
 
 const allShortAnswersScored = computed(() => {
-  if (!review.value?.assessment?.answers) {
+  if (!reviewItems.value.length) {
     return false;
   }
 
-  const shortAnswers = review.value.assessment.answers.filter(
-    answer => answer.question.question_type === 'short_answer'
+  const shortAnswerItems = reviewItems.value.filter(
+    item => item.answerItem.question.question_type === 'short_answer'
   );
 
-  if (shortAnswers.length === 0) {
+  if (shortAnswerItems.length === 0) {
     return true; // No short-answer questions to score, so button can be enabled.
   }
 
   // A score of 0 is valid, so we check for null/undefined.
-  return shortAnswers.every(answer => answer.score !== null && answer.score !== undefined);
+  return shortAnswerItems.every(item => item.scoreItem.score_value !== null && item.scoreItem.score_value !== undefined);
 });
 
 const reviewProgress = computed(() => {
-  if (!review.value?.assessment?.answers) {
+  if (!reviewItems.value.length) {
     return { reviewed: 0, total: 0 };
   }
 
-  const shortAnswers = review.value.assessment.answers.filter(
-    answer => answer.question.question_type === 'short_answer'
+  const shortAnswerItems = reviewItems.value.filter(
+    item => item.answerItem.question.question_type === 'short_answer'
   );
 
-  const reviewedCount = shortAnswers.filter(
-    answer => answer.score !== null && answer.score !== undefined
-  ).length;
-
-  return { reviewed: reviewedCount, total: shortAnswers.length };
+  const reviewedCount = shortAnswerItems.filter(item => item.scoreItem.score_value !== null && item.scoreItem.score_value !== undefined).length;
+  return { reviewed: reviewedCount, total: shortAnswerItems.length };
 });
 
 const totalScore = computed(() => {
-  if (!review.value?.assessment?.answers) {
+  if (!reviewItems.value.length) {
     return 0;
   }
-  return review.value.assessment.answers.reduce((sum, answer) => {
-    // Ensure score is a number before adding; treat null/undefined as 0.
-    return sum + (Number(answer.score) || 0);
+  return reviewItems.value.reduce((sum, item) => {
+    let score = 0;
+    if (item.answerItem.question.question_type === 'short_answer') {
+      // Use the score from the reactive scoreItem for short answers
+      score = Number(item.scoreItem.score_value) || 0;
+    } else {
+      // Use the pre-calculated score for multiple-choice questions
+      score = Number(item.answerItem.score) || 0;
+    }
+    return sum + score;
   }, 0);
 });
 
 const maxPossibleScore = computed(() => {
-  const numQuestions = review.value?.assessment?.answers?.length || 0;
-  return numQuestions * 10; // Assuming each question is worth a maximum of 10 points.
+  if (!review.value?.assessment?.answers) {
+    return 0;
+  }
+  return review.value.assessment.answers.reduce((sum, answer) => {
+    // Use max_score from question if available, otherwise fallback.
+    return sum + (answer.question.max_score || (answer.question.question_type === 'short_answer' ? 10 : (Number(answer.score) || 0)));
+  }, 0);
 });
 
 const handleCompleteReview = async (reviewText) => {
@@ -259,8 +275,6 @@ const handleCompleteReview = async (reviewText) => {
 
 <style scoped>
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-.page-header .status-message { margin: 0; padding: 0.5rem 1rem; border-radius: var(--border-radius); color: white; }
-.page-header .status-message.success { background-color: #5cb85c; }
 .review-layout { display: flex; gap: 2rem; }
 .story-panel { flex: 1; }
 .review-panel { flex: 1.5; }
@@ -302,15 +316,22 @@ const handleCompleteReview = async (reviewText) => {
   color: #5cb85c;
   font-weight: bold;
 }
-.save-score-btn {
+.save-action-container {
   margin-top: 0.5rem;
-  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.item-status-message {
+  font-size: 0.9rem;
+  color: #d9534f; /* Error color by default */
+}
+.item-status-message.success {
+  color: #5cb85c;
 }
 .submission-actions button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }
 .submission-actions { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #eee; text-align: right; }
-.status-message { color: #d9534f; } /* For errors */
-.status-message.success { color: #5cb85c; } /* For success */
 </style>
