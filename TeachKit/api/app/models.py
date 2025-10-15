@@ -18,6 +18,20 @@ user_ai_endpoint_association = Table(
     Column('ai_endpoint_id', Integer, ForeignKey('ai_endpoints.id'), primary_key=True)
 )
 
+# Association table for the many-to-many relationship between users and groups
+user_group_association = Table(
+    'user_groups', Base.metadata,
+    Column('user_id', Integer, ForeignKey('users.id'), primary_key=True),
+    Column('group_id', Integer, ForeignKey('groups.id'), primary_key=True)
+)
+
+# Association table for the many-to-many relationship between stories and groups
+story_group_association = Table(
+    'story_groups', Base.metadata,
+    Column('story_id', Integer, ForeignKey('stories.id'), primary_key=True),
+    Column('group_id', Integer, ForeignKey('groups.id'), primary_key=True)
+)
+
 # This is the User model, representing a user in the database
 class User(Base):
     __tablename__ = "users"
@@ -34,6 +48,8 @@ class User(Base):
     stories = relationship("Story", back_populates="user", cascade="all, delete-orphan")
     assessments = relationship("Assessment", back_populates="explorer", cascade="all, delete-orphan")
     ai_endpoints = relationship("AIEndpoint", secondary=user_ai_endpoint_association, back_populates="users")
+    groups = relationship("Group", secondary=user_group_association, back_populates="users")
+    owned_groups = relationship("Group", back_populates="owner", cascade="all, delete-orphan")
 
 # This is the Story model to store text content and readability scores
 class Story(Base):
@@ -62,6 +78,20 @@ class Story(Base):
     # Relationship to Question. When a story is deleted, its questions are also deleted.
     questions = relationship("Question", back_populates="story", cascade="all, delete-orphan")
     assessments = relationship("Assessment", back_populates="story", cascade="all, delete-orphan")
+    groups = relationship("Group", secondary=story_group_association, back_populates="stories")
+
+# This is the Group model for grouping users
+class Group(Base):
+    __tablename__ = "groups"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String, unique=True, index=True, nullable=False)
+    description = Column(Text, nullable=True)
+    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+
+    owner = relationship("User", back_populates="owned_groups")
+    users = relationship("User", secondary=user_group_association, back_populates="groups")
+    stories = relationship("Story", secondary=story_group_association, back_populates="groups")
 
 # This is the Question model to store generated questions for a text submission
 class Question(Base):

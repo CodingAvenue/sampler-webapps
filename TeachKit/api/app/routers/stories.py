@@ -187,7 +187,13 @@ def toggle_story_public_status(
     """
     Toggles the public visibility of a story.
     Only the story owner or an administrator can perform this action.
+    This action is blocked if the story has any associated assessments.
     """
+    if story.assessments:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot change public status of a story that has one or more assessments. Please delete the assessments first."
+        )
     story.is_public = not story.is_public
     db.commit()
     db.refresh(story)

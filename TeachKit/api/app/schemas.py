@@ -30,6 +30,7 @@ class User(BaseModel):
     username: str
     email: EmailStr
     role: UserRole
+    groups: List['Group'] = []
     class Config:
         orm_mode = True
 
@@ -98,6 +99,7 @@ class StoryDetail(BaseModel):
     smog_grade_level: Optional[float]
     coleman_liau_index: Optional[float]
     questions: List[Question] = []
+    groups: List['Group'] = []
 
     class Config:
         orm_mode = True
@@ -261,3 +263,23 @@ class AIEndpoint(AIEndpointBase):
 class AIProviderUserAssignment(BaseModel):
     user_id: int
     endpoint_id: int
+
+# Schemas for Groups
+class GroupBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+
+class GroupCreate(GroupBase):
+    pass
+
+class GroupUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+
+class Group(GroupBase):
+    id: int
+    owner_id: int
+    owner: User
+
+    class Config:
+        orm_mode = True
