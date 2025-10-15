@@ -33,7 +33,7 @@ const assessmentsService = {
 
   async submitAnswers(assessmentId, answers) {
     try {
-      const response = await apiClient.post(`/assessments/${assessmentId}/answers`, { answers });
+      const response = await apiClient.patch(`/assessments/${assessmentId}/answers`, { answers });
       return response.data;
     } catch (error) {
       console.error('Error submitting answers:', error);

@@ -26,10 +26,20 @@ const assessmentReviewsService = {
   async updateAnswerScore(reviewId, answerId, scoreData) {
     try {
       // This endpoint will create or update the score and comment for a specific answer.
-      const response = await apiClient.post(`/reviews/${reviewId}/answers/${answerId}/score`, scoreData);
-      return response.data;
+      const response = await apiClient.patch(`/reviews/${reviewId}/answers/${answerId}/score`, scoreData);
+      return response.data; // The backend should return the updated answer object
     } catch (error) {
       console.error(`Error updating score for answer ${answerId} in review ${reviewId}:`, error);
+      throw error;
+    }
+  },
+
+  async completeReview(reviewId, reviewData) {
+    try {
+      const response = await apiClient.patch(`/reviews/${reviewId}/complete`, reviewData);
+      return response.data;
+    } catch (error) {
+      console.error(`Error completing review ${reviewId}:`, error);
       throw error;
     }
   },

@@ -92,6 +92,7 @@ def upgrade():
     sa.Column('assessment_id', sa.Integer(), nullable=False),
     sa.Column('is_pending', sa.Boolean(), nullable=False, server_default=sa.true()),
     sa.Column('review_text', sa.Text(), nullable=True),
+    sa.Column('completed_at', sa.DateTime(timezone=True), nullable=True),
     sa.ForeignKeyConstraint(['assessment_id'], ['assessments.id'], ),
     sa.PrimaryKeyConstraint('id')
     )

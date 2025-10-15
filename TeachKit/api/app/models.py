@@ -131,6 +131,7 @@ class AssessmentReview(Base):
     id = Column(Integer, primary_key=True)
     is_pending = Column(Boolean, nullable=False, default=True)
     review_text = Column(Text, nullable=True)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
 
     # Foreign Keys
     assessment_id = Column(Integer, ForeignKey("assessments.id"), nullable=False)

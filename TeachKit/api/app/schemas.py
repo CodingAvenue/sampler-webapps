@@ -196,6 +196,7 @@ class AssessmentReviewCreate(AssessmentReviewBase):
 class AssessmentReviewUpdate(BaseModel):
     is_pending: Optional[bool] = None
     review_text: Optional[str] = None
+    completed_at: Optional[datetime] = None
 
 class AssessmentReview(AssessmentReviewBase):
     id: int
@@ -203,6 +204,7 @@ class AssessmentReview(AssessmentReviewBase):
     review_text: Optional[str] = None
     scores: List[AssessmentAnswerScore] = []
 
+    completed_at: Optional[datetime] = None
     class Config:
         orm_mode = True
 
