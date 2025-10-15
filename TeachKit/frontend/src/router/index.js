@@ -6,6 +6,7 @@ import UserManagementPage from '@/views/UserManagementPage.vue'
 import UserProfilePage from '@/views/UserProfilePage.vue'
 import QuestionGeneratorPage from '@/views/QuestionGeneratorPage.vue'
 import StoryExplorationPage from '@/views/StoryExplorationPage.vue'
+import GroupEditorPage from '@/views/GroupEditorPage.vue'
 import AssessmentReviewPage from '@/views/AssessmentReviewPage.vue'
 
 const router = createRouter({
@@ -41,6 +42,18 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     // Catch-all route to redirect unknown paths to the home page
+    {
+      path: '/groups/new',
+      name: 'group-new',
+      component: GroupEditorPage,
+      meta: { requiresAuth: true } // Add role check if needed
+    },
+    {
+      path: '/groups/:id/edit',
+      name: 'group-edit',
+      component: GroupEditorPage,
+      meta: { requiresAuth: true } // Add role check if needed
+    },
     {
       path: '/explore/:id/assessment/:assessmentId',
       name: 'story-exploration',

@@ -27,6 +27,13 @@
         :is-loading="isLoadingReviews"
         @review-assessment="handleReviewAssessment"
       />
+      <UserGroups v-if="user.role !== 'explorer'"
+        :groups="userGroups"
+        :is-loading="isLoadingGroups"
+        :message="groupsMessage"
+        @delete-group="handleDeleteGroup"
+        @edit-group="handleEditGroup"
+      />
 
 
       <UserStoryExplorer v-else
@@ -54,22 +61,26 @@ import { ref, watch, computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import meService from '@/services/me';
 import assessmentReviewsService from '@/services/assessmentReviews';
+import groupsService from '@/services/groups';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import UserStories from '@/components/UserStories.vue';
 import UserStoryExplorer from '@/components/UserStoryExplorer.vue';
+import UserGroups from '@/components/UserGroups.vue';
 import UserAssessmentReviews from '@/components/UserAssessmentReviews.vue';
 import StoryEditModal from '@/components/StoryEditModal.vue';
-import AssessmentReviewPage from './AssessmentReviewPage.vue';
 
 const authStore = useAuthStore();
 const { user } = storeToRefs(authStore);
 const router = useRouter();
 
 const stories = ref([]);
+const userGroups = ref([]);
 const message = ref('');
+const groupsMessage = ref('');
 const assessmentReviews = ref([]);
 const isLoadingStories = ref(true);
+const isLoadingGroups = ref(true);
 const isLoadingReviews = ref(true);
 const showStoryEditModal = ref(false);
 const editingStory = ref(null);
@@ -120,13 +131,34 @@ const fetchAssessmentReviews = async () => {
   }
 };
 
+const fetchUserGroups = async () => {
+  if (isExplorer.value) {
+    isLoadingGroups.value = false;
+    return;
+  }
+  isLoadingGroups.value = true;
+  groupsMessage.value = '';
+  try {
+    userGroups.value = await groupsService.getMyGroups();
+  } catch (error) {
+    if (error.response && error.response.status === 401) {
+      authStore.logout();
+    } else if (error.response?.status !== 404) { // 404 can mean no groups, which is not an error state
+      groupsMessage.value = 'Failed to fetch user groups.';
+      console.error('Error fetching user groups:', error);
+    }
+  } finally {
+    isLoadingGroups.value = false;
+  }
+};
+
 watch(
   user,
   (currentUser) => {
-    // We only fetch data here if the user is NOT an explorer.
     if (currentUser && !isExplorer.value) {
       fetchStories();
       fetchAssessmentReviews();
+      fetchUserGroups();
     } else {
       stories.value = [];
     }
@@ -210,6 +242,29 @@ const handleDeleteStory = async (storyId) => {
     }
   }
 };
+
+const handleEditGroup = (groupId) => {
+  router.push({ name: 'group-edit', params: { id: groupId } });
+};
+
+const handleDeleteGroup = async (groupId) => {
+  if (!confirm('Are you sure you want to delete this group?')) {
+    return;
+  }
+
+  try {
+    await groupsService.deleteGroup(groupId);
+    userGroups.value = userGroups.value.filter((group) => group.id !== groupId);
+    groupsMessage.value = 'Group deleted successfully.';
+  } catch (error) {
+    if (error.response && error.response.status === 401) {
+      authStore.logout();
+    } else {
+      groupsMessage.value = 'Failed to delete group.';
+    }
+  }
+};
+
 </script>
 
 <style scoped>

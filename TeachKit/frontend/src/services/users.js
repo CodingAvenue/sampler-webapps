@@ -1,50 +1,15 @@
 import apiClient from './api';
 
-const users = {
-  async getAllUsers() {
+const usersService = {
+  async getExplorers() {
     try {
-      const response = await apiClient.get(`/users/`);
+      const response = await apiClient.get('/users?role=explorer');
       return response.data;
     } catch (error) {
-      console.error('Error fetching users:', error);
+      console.error('Error fetching explorer users:', error);
       throw error;
     }
   },
-
-  async createUser(userData) {
-    try {
-      const response = await apiClient.post(`/users/`, userData);
-      return response.data;
-    } catch (error) {
-      console.error('Error creating user:', error);
-      throw error;
-    }
-  },
-
-  async updateUser(userId, userData) {
-    try {
-      const { username, email, role, password } = userData;
-      const payload = { username, email, role };
-      if (password) {
-        payload.password = password;
-      }
-
-      const response = await apiClient.put(`/users/${userId}`, payload);
-      return response.data;
-    } catch (error) {
-      console.error('Error updating user:', error);
-      throw error;
-    }
-  },
-  async deleteUser(userId) {
-    try {
-      const response = await apiClient.delete(`/users/${userId}`);
-      return response.data;
-    } catch (error) {
-      console.error('Error deleting user:', error);
-      throw error;
-    }
-  }
 };
 
-export default users;
+export default usersService;
