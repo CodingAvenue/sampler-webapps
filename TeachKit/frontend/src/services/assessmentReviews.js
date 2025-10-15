@@ -36,7 +36,7 @@ const assessmentReviewsService = {
 
   async completeReview(reviewId, reviewData) {
     try {
-      const response = await apiClient.patch(`/reviews/${reviewId}/complete`, reviewData);
+      const response = await apiClient.put(`/reviews/${reviewId}`, reviewData);
       return response.data;
     } catch (error) {
       console.error(`Error completing review ${reviewId}:`, error);

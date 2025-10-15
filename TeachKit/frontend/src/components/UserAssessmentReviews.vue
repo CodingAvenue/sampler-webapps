@@ -31,7 +31,16 @@
               <td>{{ formatDate(review.completed_at) }}</td>
               <td>
                 <div class="action-buttons">
-                  <button @click="$emit('review-assessment', { reviewId: review.review_id, storyText: review.story_text })" class="btn btn-secondary">Review</button>
+                  <button 
+                    v-if="review.is_pending"
+                    @click="$emit('review-assessment', { reviewId: review.review_id, storyText: review.story_text })" 
+                    class="btn btn-secondary"
+                  >
+                    Review
+                  </button>
+                  <button v-else class="btn btn-completed" disabled>
+                    Review Completed
+                  </button>
                 </div>
               </td>
             </tr>
@@ -82,4 +91,10 @@ th { background-color: #f2f2f2; }
 .pending-cell { text-align: center; width: 100px; }
 .action-buttons { display: flex; align-items: center; gap: var(--spacing-2); }
 .btn { font-size: 0.9rem; padding: 5px 10px; }
+.btn-completed {
+  background-color: #5cb85c;
+  color: white;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
 </style>

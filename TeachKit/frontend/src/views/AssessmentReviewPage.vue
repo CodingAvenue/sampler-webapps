@@ -268,7 +268,7 @@ const handleCompleteReview = async (reviewText) => {
   completeReviewError.value = '';
 
   try {
-    const payload = { review_text: reviewText };
+    const payload = { is_pending: false, review_text: reviewText };
     await assessmentReviewsService.completeReview(route.params.reviewId, payload);
 
     // On success
