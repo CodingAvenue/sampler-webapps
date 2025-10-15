@@ -32,7 +32,7 @@
             
             <div v-if="item.answerItem.question.question_type === 'multiple_choice'" class="answer-content mcq">
               <p><strong>User's Answer:</strong> {{ item.answerItem.answer.selected_choice_index ?? 'Not answered' }}</p>
-              <p :class="item.answerItem.answer.is_correct ? 'correct' : 'incorrect'">
+              <p :class="item.answerItem.is_correct ? 'correct' : 'incorrect'">
                 <strong>Result:</strong> {{ item.answerItem.is_correct ? 'Correct' : 'Incorrect' }}
               </p>
             </div>
@@ -51,7 +51,7 @@
                     class="score-input"
                     v-model="item.scoreItem.score_value"
                   />
-                  <span v-if="item.answerItem.isSaved" class="saved-indicator" title="Score has been saved">✔</span>
+                  <span v-if="item.scoreItem.score_value !== null && item.scoreItem.score_value !== undefined" class="saved-indicator" title="Score has been saved">✔</span>
                 </div>
                 <textarea
                   :id="`comment-${item.answerItem.question.id}`"
@@ -102,7 +102,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed, watch } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import assessmentReviewsService from '@/services/assessmentReviews';
 import CompleteReviewModal from '@/components/CompleteReviewModal.vue';
@@ -122,11 +122,18 @@ const reviewItems = computed(() => {
   if (!review.value || !review.value.assessment.answers || !review.value.scores) {
     return [];
   }
-  // Combine answers and scores into a single iterable structure
-  return review.value.assessment.answers.map((answer, index) => {
-    // Assuming the order of answers and scores from the backend is consistent
-    const score = review.value.scores[index] || { score_value: null, score_comments: '' };
-    return { answerItem: answer, scoreItem: score };
+
+  // Create a map of scores by answer_id for efficient and robust lookup.
+  const scoresMap = new Map(review.value.scores.map(score => [score.assessment_answer_id, score]));
+
+  // Combine answers with their corresponding scores.
+  return review.value.assessment.answers.map(answer => {
+    const scoreItem = scoresMap.get(answer.id) || { 
+      assessment_answer_id: answer.id, 
+      score_value: null, 
+      score_comments: '' 
+    };
+    return { answerItem: answer, scoreItem: scoreItem };
   });
 });
 
@@ -146,8 +153,6 @@ onMounted(async () => {
     if (review.value && review.value.assessment && review.value.assessment.answers) {
       review.value.assessment.answers.forEach(answer => {
         answer.isSaving = false;
-        // A score is considered 'saved' if it has a non-null value upon loading.
-        answer.isSaved = answer.score !== null && answer.score !== undefined;
         answer.saveStatusMessage = '';
         answer.saveStatusIsSuccess = false;
       });
@@ -177,10 +182,17 @@ const handleSaveScore = async (answerItem, scoreItem) => {
     const updatedAnswer = await assessmentReviewsService.updateAnswerScore(route.params.reviewId, answerItem.id, payload);
     answerItem.saveStatusMessage = 'Score saved successfully!';
     answerItem.saveStatusIsSuccess = true;
-    scoreItem.score_value = updatedAnswer.score_value;
-    scoreItem.score_comments = updatedAnswer.score_comments;
-    // A score is considered 'saved' if it has a non-null value.
-    answerItem.isSaved = updatedAnswer.score_value !== null && updatedAnswer.score_value !== undefined;
+
+    // Find the original score object in the review.value.scores array and update it
+    // to ensure reactivity for computed properties like totalScore and reviewProgress.
+    const scoreIndex = review.value.scores.findIndex(s => s.assessment_answer_id === answerItem.id);
+    if (scoreIndex !== -1) {
+      review.value.scores[scoreIndex].score_value = updatedAnswer.score_value;
+      review.value.scores[scoreIndex].score_comments = updatedAnswer.score_comments;
+    } else {
+      // If the score did not exist, add the newly created score object to the array.
+      review.value.scores.push(updatedAnswer);
+    }
   } catch (error) {
     console.error('Failed to save score:', error);
     answerItem.saveStatusMessage = error.response?.data?.message || 'Failed to save score.';
