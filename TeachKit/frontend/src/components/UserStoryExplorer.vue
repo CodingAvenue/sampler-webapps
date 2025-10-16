@@ -118,21 +118,33 @@ const storyAssessments = computed(() => {
 
 const getButtonText = (storyId) => {
   const assessment = storyAssessments.value.get(storyId);
-  if (assessment?.completed_at) return 'Completed';
+  if (assessment?.completed_at) {
+    if (assessment.reviews && assessment.reviews.length > 0 && assessment.reviews[0].is_pending === false) {
+      return 'Check Reviews';
+    }
+    return 'Completed';
+  }
   if (assessment) return 'Continue Exploring';
   return 'Explore';
 };
 
 const getButtonTitle = (storyId) => {
   const assessment = storyAssessments.value.get(storyId);
-  if (assessment?.completed_at) return 'You have already completed the assessment for this story.';
+  if (assessment?.completed_at) {
+    if (assessment.reviews && assessment.reviews.length > 0 && assessment.reviews[0].is_pending === false) {
+      return 'Check the reviews for your completed assessment.';
+    }
+    return 'You have already completed the assessment for this story.';
+  }
   if (assessment) return 'Continue your assessment for this story';
   return 'Start a new assessment for this story';
 };
 
 const getButtonClass = (storyId) => {
   const assessment = storyAssessments.value.get(storyId);
-  if (assessment?.completed_at) {
+  if (assessment?.reviews?.[0]?.is_pending === false) {
+    return 'btn-secondary';
+  } else if (assessment?.completed_at) {
     return 'btn-completed';
   }
   return '';
@@ -172,6 +184,13 @@ const handleExploration = async (storyId) => {
     return;
   }
 
+  const assessment = storyAssessments.value.get(storyId);
+  // If the button is "Check Reviews", it implies a completed assessment exists.
+  if (assessment?.completed_at && assessment.reviews?.[0]?.is_pending === false) {
+    // The exploration page already handles showing submitted answers, so we can reuse it.
+    router.push({ name: 'story-exploration', params: { id: storyId, assessmentId: assessment.id }, query: { is_public: story.is_public } });
+    return;
+  }
   const questions = storyQuestions.value.get(storyId);
   if (!questions || questions.length === 0) {
     message.value = 'This story has no questions and cannot be explored yet.';

@@ -141,6 +141,7 @@ class Assessment(AssessmentBase):
     completed_at: Optional[datetime] = None
     answers: List[AssessmentAnswer] = []
     explorer: User
+    reviews: List['AssessmentReview'] = []
 
     class Config:
         orm_mode = True

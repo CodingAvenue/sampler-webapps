@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.orm import subqueryload
 from typing import List
 from enum import Enum
 
@@ -58,7 +59,9 @@ def get_my_assessments(
     - `completed`: Retrieves only completed assessments.
     - `open`: Retrieves only assessments that are not yet completed.
     """
-    query = db.query(models.Assessment).filter(models.Assessment.explorer_id == current_user.id)
+    query = db.query(models.Assessment).filter(
+        models.Assessment.explorer_id == current_user.id
+    ).options(subqueryload(models.Assessment.reviews))
 
     if status == AssessmentStatus.COMPLETED:
         query = query.filter(models.Assessment.completed_at.isnot(None))
