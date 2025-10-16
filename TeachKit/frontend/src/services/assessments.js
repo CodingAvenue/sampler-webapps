@@ -43,7 +43,7 @@ const assessmentsService = {
 
   async completeAssessment(assessmentId) {
     try {
-      const response = await apiClient.patch(`/assessments/${assessmentId}/complete`);
+      const response = await apiClient.post(`/assessments/${assessmentId}/complete`);
       return response.data;
     } catch (error) {
       console.error('Error completing assessment:', error);

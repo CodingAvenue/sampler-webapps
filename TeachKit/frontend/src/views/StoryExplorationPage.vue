@@ -56,6 +56,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
+import meService from '@/services/me';
 import storiesService from '@/services/stories';
 import assessmentsService from '@/services/assessments';
 
@@ -70,20 +71,24 @@ const isSuccessMessage = ref(false);
 onMounted(async () => {
   const storyId = route.params.id;
   const assessmentId = route.params.assessmentId;
+  const isPublic = route.query.is_public === 'true';
 
   if (!assessmentId) {
     message.value = 'No assessment ID provided. Cannot proceed with exploration.';
     isLoading.value = false;
     return;
   }
-
   try {
-    // Using Promise.all to fetch story and questions concurrently
-    const [storyData, questionsData] = await Promise.all([
-      storiesService.getPublicStory(storyId),
-      storiesService.getPublicStoryQuestions(storyId)
-    ]);
+    const storyData = isPublic
+      ? await storiesService.getPublicStory(storyId)
+      : await meService.getStory(storyId);
     story.value = storyData;
+
+    // Now fetch questions based on whether the story is public.
+    const questionsData = storyData.is_public
+      ? await storiesService.getPublicStoryQuestions(storyId)
+      : await meService.getStoryQuestions(storyId);
+
     questions.value = questionsData || [];
 
     // Fetch existing answers for the assessment
@@ -109,8 +114,6 @@ onMounted(async () => {
       initialAnswers[q.id] = existingAnswersMap.get(q.id) || null;
     });
     answers.value = initialAnswers;
-
-    console.log('Answers:', answers.value)
 
   } catch (error) {
     console.error('Failed to load story for exploration:', error);

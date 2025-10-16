@@ -91,7 +91,7 @@ def get_assessment(
         )
     return assessment
 
-@router.post("/{assessment_id}/answers", response_model=schemas.Assessment)
+@router.patch("/{assessment_id}/answers", response_model=schemas.Assessment)
 def upsert_assessment_answers(
     assessment_id: int,
     answers_in: schemas.AssessmentSubmit,

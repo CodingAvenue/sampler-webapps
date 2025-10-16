@@ -100,9 +100,11 @@ class StoryDetail(BaseModel):
     coleman_liau_index: Optional[float]
     questions: List[Question] = []
     groups: List['Group'] = []
+    shared_via_groups: Optional[List['Group']] = None # For returning which groups a story is shared through
 
     class Config:
         orm_mode = True
+
 
 # Schemas for Assessment Answers
 class AssessmentAnswerBase(BaseModel):

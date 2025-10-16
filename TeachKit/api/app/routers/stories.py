@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
+from sqlalchemy.orm import joinedload
 from typing import List, Optional, Set, Dict, Any
 from enum import Enum
 
@@ -31,21 +32,34 @@ def get_story_for_user(
     current_user: models.User = Depends(get_current_user)
 ) -> models.Story:
     """
-    Dependency to get a story and verify user access.
+    Dependency to get a story and verify user access. Access is granted if:
+    - The user is the owner of the story.
+    - The user is an administrator.
+    - The user is a member of a group the story is shared with.
     """
-    story = db.query(models.Story).filter(
+    # Eagerly load the story's groups to check for shared access
+    story = db.query(models.Story).options(joinedload(models.Story.groups)).filter(
         models.Story.id == story_id
     ).first()
 
     if story is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
 
-    if story.user_id != current_user.id and current_user.role != models.UserRole.ADMINISTRATOR:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to access this resource"
-        )
-    return story
+    # 1. Check for ownership or admin role
+    if story.user_id == current_user.id or current_user.role == models.UserRole.ADMINISTRATOR:
+        return story
+
+    # 2. Check for group membership
+    user_group_ids = {group.id for group in current_user.groups}
+    story_group_ids = {group.id for group in story.groups}
+    if not user_group_ids.isdisjoint(story_group_ids):
+        return story
+
+    # 3. If no access conditions are met, deny access
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="You do not have permission to access this resource"
+    )
 
 @router.post("/", response_model=schemas.StoryResponse, status_code=status.HTTP_201_CREATED)
 def create_story(
@@ -79,6 +93,34 @@ def create_story(
 def get_my_stories(current_user: models.User = Depends(get_current_user)):
     """Retrieves all stories for the currently authenticated user."""
     return current_user.stories
+
+@router.get("/shared-with-me", response_model=List[schemas.StoryDetail])
+def get_stories_shared_with_me(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """
+    Retrieves stories that are shared with any group the current user belongs to.
+    """
+    if not current_user.groups:
+        return []
+
+    user_group_ids = {group.id for group in current_user.groups}
+
+    # Find stories linked to the user's groups
+    shared_stories = db.query(models.Story).join(models.Story.groups).filter(
+        models.Group.id.in_(user_group_ids)
+    ).options(
+        joinedload(models.Story.groups).joinedload(models.Group.owner) # Eager load groups and their owners
+    ).distinct().all()
+
+    # Augment story objects with the groups they are shared through
+    for story in shared_stories:
+        # Filter the story's groups to only include those the user is a member of
+        relevant_groups = [group for group in story.groups if group.id in user_group_ids]
+        story.shared_via_groups = relevant_groups
+
+    return shared_stories
 
 @router.get("/public", response_model=List[schemas.StoryDetail])
 def get_public_stories(db: Session = Depends(get_db)):

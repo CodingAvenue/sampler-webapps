@@ -48,11 +48,14 @@
                 </div>
               </td>
               <td class="groups-cell">
-                <div v-if="story.groups && story.groups.length > 0" class="group-tags">
+                <div class="group-tags">
+                  <span v-if="story.is_public" class="group-tag public-tag" title="This story is public and accessible by explorers.">
+                    Public
+                  </span>
                   <span v-for="group in story.groups" :key="group.id" class="group-tag" :title="group.name">
                     {{ group.name }}
                   </span>
-                </div>
+                </div> 
               </td>
               <td colspan="2" class="text-content-cell" :title="story.text_content">
                 {{ truncateText(story.text_content) }}
@@ -154,5 +157,10 @@ th { background-color: #f2f2f2; }
   text-overflow: ellipsis;
   max-width: 150px;
   display: inline-block;
+}
+.public-tag {
+  background-color: #5cb85c;
+  color: white;
+  font-weight: 500;
 }
 </style>

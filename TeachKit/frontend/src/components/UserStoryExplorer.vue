@@ -1,7 +1,7 @@
 <template>
   <div class="stories-section">
     <div class="stories-header">
-      <h3>Explore Public Stories</h3>
+      <h3>Explore Stories</h3>
     </div>
     <div v-if="isLoading">
       <p>Loading stories for exploration...</p>
@@ -14,6 +14,7 @@
             <tr>
               <th>Actions</th>
               <th colspan="2">Text</th>
+              <th>Access</th>
             </tr>
           </thead>
           <tbody>
@@ -40,6 +41,16 @@
               <td colspan="2" class="text-content-cell" :title="story.text_content">
                 {{ truncateText(story.text_content) }}
               </td>
+              <td>
+                <span v-if="story.is_public" class="access-tag public-tag">
+                  Public
+                </span>
+                <div v-else class="group-tags">
+                  <span v-for="group in story.groups" :key="group.id" class="access-tag group-tag" :title="group.name">
+                    {{ group.name }}
+                  </span>
+                </div>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -53,6 +64,7 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import storiesService from '@/services/stories';
+import meService from '@/services/me';
 import assessmentsService from '@/services/assessments';
 
 const router = useRouter();
@@ -65,17 +77,31 @@ const questionTypes = ref(new Map());
 
 onMounted(async () => {
   try {
-    // Fetch stories and existing assessments concurrently
-    const [storiesData, assessmentsData] = await Promise.all([
+    // Fetch public stories, shared stories, and existing assessments concurrently
+    const [publicStoriesData, sharedStoriesData, assessmentsData] = await Promise.all([
       storiesService.getPublicStories(),
+      meService.getStoriesSharedWithMe(),
       assessmentsService.getAssessments('all'), // Fetch open assessments to show "Continue"
     ]);
 
+    // Combine and deduplicate stories
+    const storyMap = new Map();
+    [...publicStoriesData, ...sharedStoriesData].forEach(story => {
+      storyMap.set(story.id, story);
+    });
+    const storiesData = Array.from(storyMap.values());
+
     for (const story of storiesData) {
-      const questions = await storiesService.getPublicStoryQuestions(story.id);
+      let questions;
+      if (story.is_public) {
+        questions = await storiesService.getPublicStoryQuestions(story.id);
+      } else {
+        questions = await meService.getStoryQuestions(story.id);
+      }
       storyQuestions.value.set(story.id, questions || []);
       questionTypes.value.set(story.id, (questions || []).map(q => q.question_type));
     }
+
     stories.value = storiesData;
     assessments.value = assessmentsData;
   } catch (error) {
@@ -140,6 +166,12 @@ const shouldShowFinalizeButton = (storyId) => {
 };
 
 const handleExploration = async (storyId) => {
+  const story = stories.value.find(s => s.id === storyId);
+  if (!story) {
+    message.value = 'Story not found.';
+    return;
+  }
+
   const questions = storyQuestions.value.get(storyId);
   if (!questions || questions.length === 0) {
     message.value = 'This story has no questions and cannot be explored yet.';
@@ -158,7 +190,11 @@ const handleExploration = async (storyId) => {
       assessmentId = newAssessment.id;
     }
 
-    router.push({ name: 'story-exploration', params: { id: storyId, assessmentId: assessmentId } });
+    router.push({
+      name: 'story-exploration',
+      params: { id: storyId, assessmentId: assessmentId },
+      query: { is_public: story.is_public }
+    });
   } catch (error) {
     console.error('Failed to start or continue exploration:', error);
     message.value = 'Could not start exploration. Please try again.';
@@ -174,8 +210,13 @@ const handleFinalize = async (storyId) => {
   }
 
   try {
-    await assessmentsService.completeAssessment(assessment.id);
-    assessments.value = assessments.value.filter(a => a.id !== assessment.id);
+    const completedAssessment = await assessmentsService.completeAssessment(assessment.id);
+    // Instead of re-fetching, find and update the assessment in the local state.
+    const index = assessments.value.findIndex(a => a.id === assessment.id);
+    if (index !== -1) {
+      assessments.value[index] = completedAssessment;
+    }
+
     message.value = 'Assessment finalized successfully!';
   } catch (error) {
     console.error('Failed to finalize assessment:', error);
@@ -194,7 +235,7 @@ const truncateText = (text, length = 80) => {
 <style scoped>
 .stories-section { margin-top: 2rem; }
 .stories-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
-.stories-header h3 { margin-bottom: 0; }
+.stories-header h3 { margin-bottom: 0; } 
 .status-message { color: #d9534f; margin-top: 1rem; }
 
 table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
@@ -212,5 +253,30 @@ th { background-color: #f2f2f2; }
   color: white;
   cursor: not-allowed;
   opacity: 0.8;
+}
+.access-tag {
+  padding: 2px 6px;
+  border-radius: var(--border-radius);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  display: inline-block;
+  text-align: center;
+}
+.public-tag {
+  background-color: #5cb85c;
+  color: white;
+}
+.group-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.group-tag {
+  background-color: #e9ecef;
+  color: #495057;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
+  display: inline-block;
 }
 </style>

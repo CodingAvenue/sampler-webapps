@@ -21,6 +21,17 @@ const meService = {
     }
   },
 
+  async getStoriesSharedWithMe() {
+    try {
+      const response = await apiClient.get(`/stories/shared-with-me`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching shared stories:', error);
+      throw error;
+    }
+  },
+
+
   async getStory(storyId) {
     try {
       const response = await apiClient.get(`/stories/${storyId}`);

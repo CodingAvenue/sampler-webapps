@@ -55,10 +55,12 @@ def get_all_groups(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
 ):
-    """Retrieves all groups. Requires ADMIN or CREATOR role."""
+    """Retrieves all groups owned by the current user. Requires ADMIN or CREATOR role."""
     if current_user.role not in [models.UserRole.ADMINISTRATOR, models.UserRole.CREATOR]:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission to view groups.")
-    return db.query(models.Group).order_by(models.Group.name).all()
+    return db.query(models.Group).filter(
+        models.Group.owner_id == current_user.id
+    ).order_by(models.Group.name).all()
 
 @router.get("/{group_id}", response_model=schemas.Group)
 def get_group(group: models.Group = Depends(get_group_for_owner_or_admin)):
