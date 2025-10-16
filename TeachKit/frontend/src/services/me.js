@@ -21,97 +21,107 @@ const meService = {
     }
   },
 
-  async getSubmission(submissionId) {
+  async getStory(storyId) {
     try {
-      const response = await apiClient.get(`/stories/${submissionId}`);
+      const response = await apiClient.get(`/stories/${storyId}`);
       return response.data;
     } catch (error) {
-      console.error('Error fetching submission:', error);
+      console.error('Error fetching story:', error);
       throw error;
     }
   },
 
-  async getSubmissionQuestions(submissionId) {
+  async getStoryQuestions(storyId) {
     try {
-      const response = await apiClient.get(`/stories/${submissionId}/questions`);
+      const response = await apiClient.get(`/stories/${storyId}/questions`);
       return response.data;
     } catch (error) {
-      console.error('Error fetching submission questions:', error);
+      console.error('Error fetching story questions:', error);
       throw error;
     }
   },
 
-  async generateSubmissionQuestions(submissionId, options) {
+  async generateStoryQuestions(storyId, options) {
     try {
-      const response = await apiClient.post(`/stories/${submissionId}/questions`, options);
+      const response = await apiClient.post(`/stories/${storyId}/questions`, options);
       return response.data;
     } catch (error) {
-      console.error('Error generating submission questions:', error);
+      console.error('Error generating story questions:', error);
       throw error;
     }
   },
 
-  async lockSubmissionQuestion(submissionId, questionId) {
+  async lockStoryQuestion(storyId, questionId) {
     try {
       // This will toggle the lock state on the backend
-      const response = await apiClient.patch(`/stories/${submissionId}/questions/${questionId}/lock`);
+      const response = await apiClient.patch(`/stories/${storyId}/questions/${questionId}/lock`);
       return response.data;
     } catch (error) {
-      console.error('Error toggling lock for submission question:', error);
+      console.error('Error toggling lock for story question:', error);
       throw error;
     }
   },
 
-  async toggleSubmissionPublic(submissionId) {
+  async toggleStoryPublic(storyId) {
     try {
       // This will toggle the public state on the backend
-      const response = await apiClient.patch(`/stories/${submissionId}/public`);
+      const response = await apiClient.patch(`/stories/${storyId}/public`);
       return response.data;
     } catch (error) {
-      console.error('Error toggling public for submission:', error);
+      console.error('Error toggling public for story:', error);
       throw error;
     }
   },
 
-  async updateSubmission(submissionId, submissionData) {
+  async updateStory(storyId, storyData) {
     try {
-      const response = await apiClient.put(`/stories/${submissionId}`, submissionData);
+      const response = await apiClient.put(`/stories/${storyId}`, storyData);
       return response.data;
     } catch (error) {
-      console.error('Error updating submission:', error);
+      console.error('Error updating story:', error);
       throw error;
     }
   },
 
-  async updateSubmissionQuestion(submissionId, questionId, questionData) {
+  async updateStoryQuestion(storyId, questionId, questionData) {
     try {
-      const response = await apiClient.patch(`/stories/${submissionId}/questions/${questionId}`, questionData);
+      const response = await apiClient.patch(`/stories/${storyId}/questions/${questionId}`, questionData);
       return response.data;
     } catch (error) {
-      console.error('Error updating submission question:', error);
+      console.error('Error updating story question:', error);
       throw error;
     }
   },
 
-  async deleteSubmissionQuestion(submissionId, questionId) {
+  async deleteStoryQuestion(storyId, questionId) {
     try {
-      const response = await apiClient.delete(`/stories/${submissionId}/questions/${questionId}`);
+      const response = await apiClient.delete(`/stories/${storyId}/questions/${questionId}`);
       return response.data;
     } catch (error) {
-      console.error('Error deleting submission question:', error);
+      console.error('Error deleting story question:', error);
       throw error;
     }
   },
 
-  async deleteSubmission(submissionId) {
+  async deleteStory(storyId) {
     try {
-      const response = await apiClient.delete(`/stories/${submissionId}`);
+      const response = await apiClient.delete(`/stories/${storyId}`);
       return response.data;
     } catch (error) {
-      console.error('Error deleting submission:', error);
+      console.error('Error deleting story:', error);
       throw error;
     }
-  }
+  },
+
+  async assignGroupsToStory(storyId, groupIds) {
+    try {
+      const response = await apiClient.post(`/stories/${storyId}/groups`, { group_ids: groupIds });
+      return response.data;
+    } catch (error) {
+      console.error('Error assigning groups to story:', error);
+      throw error;
+    }
+  },
 };
 
 export default meService;

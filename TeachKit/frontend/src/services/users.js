@@ -1,6 +1,6 @@
 import apiClient from './api';
 
-const users = {
+const usersService = {
   async getAllUsers() {
     try {
       const response = await apiClient.get(`/users/`);
@@ -36,6 +36,7 @@ const users = {
       throw error;
     }
   },
+
   async deleteUser(userId) {
     try {
       const response = await apiClient.delete(`/users/${userId}`);
@@ -44,7 +45,17 @@ const users = {
       console.error('Error deleting user:', error);
       throw error;
     }
-  }
+  },
+
+  async getExplorers() {
+    try {
+      const response = await apiClient.get('/users?role=explorer');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching explorer users:', error);
+      throw error;
+    }
+  },
 };
 
-export default users;
+export default usersService;

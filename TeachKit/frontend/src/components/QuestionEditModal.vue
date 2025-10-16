@@ -59,7 +59,7 @@ const handleSave = async () => {
     const payload = {
       question_text: editableQuestion.value.question_text,
     };
-    const updatedQuestion = await meService.updateSubmissionQuestion(
+    const updatedQuestion = await meService.updateStoryQuestion(
       props.submissionId,
       editableQuestion.value.id,
       payload

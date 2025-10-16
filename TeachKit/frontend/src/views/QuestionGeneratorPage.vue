@@ -134,11 +134,11 @@ onMounted(async () => {
 
   try {
     // Fetch submission text first, as it's essential
-    submission.value = await meService.getSubmission(submissionId);
+    submission.value = await meService.getStory(submissionId);
 
     // Then, try to fetch existing questions
     try {
-      const questionsData = await meService.getSubmissionQuestions(submissionId);
+      const questionsData = await meService.getStoryQuestions(submissionId);
       if (questionsData && Array.isArray(questionsData)) {
         questions.value = questionsData;
       }
@@ -183,7 +183,7 @@ const handleGenerateQuestions = async () => {
     if (selectedGradeLevel.value) {
       generationOptions.grade_level = selectedGradeLevel.value;
     }
-    const response = await meService.generateSubmissionQuestions(submission.value.id, generationOptions);
+    const response = await meService.generateStoryQuestions(submission.value.id, generationOptions);
     questions.value = response;
 
     message.value = 'Questions generated successfully!';
@@ -206,7 +206,7 @@ const togglePublicStatus = async () => {
   const originalPublicState = submission.value.is_public;
 
   try {
-    const updatedSubmission = await meService.toggleSubmissionPublic(submission.value.id);
+    const updatedSubmission = await meService.toggleStoryPublic(submission.value.id);
     submission.value.is_public = updatedSubmission.is_public;
     const statusMessage = `Story is now ${updatedSubmission.is_public ? 'public' : 'private'}.`;
     handleUpdateMessage(statusMessage);

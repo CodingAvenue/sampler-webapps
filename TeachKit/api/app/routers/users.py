@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
-from typing import List
+from typing import List, Optional
 from .. import models, schemas, auth
 from ..database import get_db
 from ..dependencies import get_current_user, get_current_admin
@@ -37,9 +37,19 @@ def create_user(user: schemas.UserCreate, db: Session = Depends(get_db), admin: 
     return db_user
 
 @router.get("/", response_model=List[schemas.UserInDB])
-def get_users(db: Session = Depends(get_db), admin: schemas.UserInDB = Depends(get_current_admin)):
-    """Retrieves a list of all users (admin access required)."""
-    users = db.query(models.User).all()
+def get_users(
+    db: Session = Depends(get_db),
+    admin: schemas.UserInDB = Depends(get_current_admin),
+    role: Optional[models.UserRole] = None
+):
+    """
+    Retrieves a list of all users (admin access required).
+    Can be filtered by role (e.g., /users?role=explorer).
+    """
+    query = db.query(models.User)
+    if role:
+        query = query.filter(models.User.role == role)
+    users = query.order_by(models.User.id).all()
     return users
 
 @router.get("/me", response_model=schemas.UserInDB)

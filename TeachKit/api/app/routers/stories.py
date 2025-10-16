@@ -199,6 +199,34 @@ def toggle_story_public_status(
     db.refresh(story)
     return story
 
+@router.post("/{story_id}/groups", response_model=schemas.StoryDetail)
+def link_groups_to_story(
+    story_id: int,
+    group_management: schemas.StoryGroupManagement,
+    story: models.Story = Depends(get_story_for_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Links one or more groups to a story, replacing any existing group links.
+    Requires story ownership or admin access.
+    """
+    # The `get_story_for_user` dependency handles ownership checks and 404s for the story.
+
+    # An empty list will clear all group associations
+    if not group_management.group_ids:
+        story.groups = []
+    else:
+        # Fetch the groups to be linked
+        groups_to_link = db.query(models.Group).filter(models.Group.id.in_(group_management.group_ids)).all()
+
+        # Replace the story's groups with the new list
+        story.groups = groups_to_link
+
+    db.commit()
+    db.refresh(story)
+
+    return story
+
 
 @router.get("/{story_id}/questions", response_model=List[schemas.Question])
 def get_questions_for_story(

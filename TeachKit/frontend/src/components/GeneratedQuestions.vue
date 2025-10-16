@@ -94,7 +94,7 @@ const handleLockQuestion = async (question) => {
   question.edel_lock = !question.edel_lock;
 
   try {
-    const updatedQuestion = await meService.lockSubmissionQuestion(props.submissionId, question.id);
+    const updatedQuestion = await meService.lockStoryQuestion(props.submissionId, question.id);
     // API call successful, UI is already updated.
     // Optionally, update the question object with the response to ensure consistency.
     Object.assign(question, updatedQuestion);
@@ -113,7 +113,7 @@ const handleDeleteQuestion = async (question) => {
 
   if (confirm('Are you sure you want to delete this question?')) {
     try {
-      await meService.deleteSubmissionQuestion(props.submissionId, question.id);
+      await meService.deleteStoryQuestion(props.submissionId, question.id);
       emit('question-deleted', question.id);
       emit('update-message', 'Question deleted successfully.');
     } catch (error) {

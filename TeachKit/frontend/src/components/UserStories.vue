@@ -16,6 +16,7 @@
           <thead>
             <tr>
               <th>Actions</th>
+              <th>Assigned Groups</th>
               <th colspan="2">Text</th>
               <th title="Flesch Reading Ease">FRE</th>
               <th title="Flesch-Kincaid Grade">FK</th>
@@ -30,17 +31,27 @@
               <td>
                 <div class="action-buttons">
                   <button @click="$emit('copy-text', story.text_content)" class="icon-btn" title="Copy text to clipboard">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <CopyIcon />
                   </button>
                   <button @click="$emit('edit-story', story)" class="icon-btn" title="Edit story text">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
+                    <EditIcon />
+                  </button>
+                  <button @click="$emit('assign-groups', story)" class="icon-btn" title="Assign to groups">
+                    <GroupsIcon />
                   </button>
                   <button @click="$emit('go-to-questions', story.id)" class="icon-btn" title="Generate questions for this text">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    <QuestionIcon />
                   </button>
                   <button @click="$emit('delete-story', story.id)" class="icon-btn delete-icon-btn" title="Delete story">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                    <DeleteIcon />
                   </button>
+                </div>
+              </td>
+              <td class="groups-cell">
+                <div v-if="story.groups && story.groups.length > 0" class="group-tags">
+                  <span v-for="group in story.groups" :key="group.id" class="group-tag" :title="group.name">
+                    {{ group.name }}
+                  </span>
                 </div>
               </td>
               <td colspan="2" class="text-content-cell" :title="story.text_content">
@@ -64,6 +75,12 @@
 <script setup>
 import { RouterLink } from 'vue-router';
 
+import CopyIcon from '@/components/icons/CopyIcon.vue';
+import EditIcon from '@/components/icons/EditIcon.vue';
+import GroupsIcon from '@/components/icons/GroupsIcon.vue';
+import QuestionIcon from '@/components/icons/QuestionIcon.vue';
+import DeleteIcon from '@/components/icons/DeleteIcon.vue';
+
 defineProps({
   stories: {
     type: Array,
@@ -79,7 +96,7 @@ defineProps({
   },
 });
 
-defineEmits(['copy-text', 'edit-story', 'go-to-questions', 'delete-story']);
+defineEmits(['copy-text', 'edit-story', 'assign-groups', 'go-to-questions', 'delete-story']);
 
 const truncateText = (text, length = 80) => {
   if (!text || text.length <= length) {
@@ -124,4 +141,18 @@ th { background-color: #f2f2f2; }
 .icon-btn:hover { color: var(--color-primary); }
 .delete-icon-btn { color: #d9534f; }
 .delete-icon-btn:hover { color: #c9302c; }
+.groups-cell { max-width: 200px; }
+.group-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.group-tag {
+  background-color: #e9ecef;
+  color: #495057;
+  padding: 2px 6px;
+  border-radius: var(--border-radius);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
+  display: inline-block;
+}
 </style>

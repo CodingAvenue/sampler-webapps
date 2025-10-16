@@ -276,6 +276,12 @@ class GroupUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
 
+class GroupUserManagement(BaseModel):
+    user_ids: List[int]
+
+class StoryGroupManagement(BaseModel):
+    group_ids: List[int]
+
 class Group(GroupBase):
     id: int
     owner_id: int

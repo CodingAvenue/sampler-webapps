@@ -18,6 +18,7 @@
         :is-loading="isLoadingStories"
         :message="message"
         @copy-text="handleCopyText"
+        @assign-groups="handleAssignGroups"
         @edit-story="handleEditStory"
         @go-to-questions="handleGoToQuestions"
         @delete-story="handleDeleteStory"
@@ -53,6 +54,13 @@
       @close="handleCloseStoryEditModal"
       @story-updated="handleStoryUpdated"
     />
+
+    <StoryAssignGroupsModal
+      v-if="showAssignGroupsModal && storyToAssignGroups"
+      :story="storyToAssignGroups"
+      @close="handleCloseAssignGroupsModal"
+      @groups-updated="handleGroupsUpdated"
+    />
   </div>
 </template>
 
@@ -69,6 +77,7 @@ import UserStoryExplorer from '@/components/UserStoryExplorer.vue';
 import UserGroups from '@/components/UserGroups.vue';
 import UserAssessmentReviews from '@/components/UserAssessmentReviews.vue';
 import StoryEditModal from '@/components/StoryEditModal.vue';
+import StoryAssignGroupsModal from '@/components/StoryAssignGroupsModal.vue';
 
 const authStore = useAuthStore();
 const { user } = storeToRefs(authStore);
@@ -84,6 +93,8 @@ const isLoadingGroups = ref(true);
 const isLoadingReviews = ref(true);
 const showStoryEditModal = ref(false);
 const editingStory = ref(null);
+const showAssignGroupsModal = ref(false);
+const storyToAssignGroups = ref(null);
 
 const isExplorer = computed(() => user.value?.role === 'explorer');
 
@@ -209,6 +220,28 @@ const handleStoryUpdated = (updatedStory) => {
   }, 3000);
 };
 
+const handleAssignGroups = (story) => {
+  storyToAssignGroups.value = story;
+  showAssignGroupsModal.value = true;
+};
+
+const handleCloseAssignGroupsModal = () => {
+  showAssignGroupsModal.value = false;
+  storyToAssignGroups.value = null;
+};
+
+const handleGroupsUpdated = (updatedStory) => {
+  const index = stories.value.findIndex((s) => s.id === updatedStory.id);
+  if (index !== -1) {
+    stories.value[index] = updatedStory;
+  }
+  handleCloseAssignGroupsModal();
+  message.value = 'Group assignments updated successfully.';
+  setTimeout(() => {
+    if (message.value === 'Group assignments updated successfully.') message.value = '';
+  }, 3000);
+};
+
 const handleGoToQuestions = (submissionId) => {
   router.push({ name: 'submission-questions', params: { id: submissionId } });
 };
@@ -223,7 +256,7 @@ const handleDeleteStory = async (storyId) => {
   }
 
   try {
-    await meService.deleteSubmission(storyId);
+    await meService.deleteStory(storyId);
     stories.value = stories.value.filter(
       (story) => story.id !== storyId
     );

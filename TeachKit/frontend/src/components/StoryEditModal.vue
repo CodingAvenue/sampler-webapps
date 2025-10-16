@@ -58,8 +58,8 @@ const handleSave = async () => {
     const payload = {
       text: editableStory.value.text_content,
     };
-    // Assuming a meService.updateSubmission method exists.
-    const updatedStory = await meService.updateSubmission(
+    // Assuming a meService.updateStory method exists.
+    const updatedStory = await meService.updateStory(
       editableStory.value.id,
       payload
     );

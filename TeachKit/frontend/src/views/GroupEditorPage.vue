@@ -16,6 +16,11 @@
       </div>
 
       <div class="form-group">
+        <label for="group-description">Group Description</label>
+        <textarea id="group-description" v-model="group.description" rows="4"></textarea>
+      </div>
+
+      <div class="form-group">
         <h3>Manage Members</h3>
         <div v-if="isLoadingUsers">
           <p>Loading users...</p>
@@ -54,8 +59,10 @@ const router = useRouter();
 
 const group = ref({
   name: '',
+  description: '',
   member_ids: [],
 });
+const originalMemberIds = ref([]);
 const allExplorers = ref([]);
 const isLoading = ref(true);
 const isLoadingUsers = ref(true);
@@ -79,10 +86,16 @@ onMounted(async () => {
   if (isEditMode.value) {
     try {
       const groupId = route.params.id;
-      const existingGroup = await groupsService.getGroup(groupId);
-      group.value.name = existingGroup.name;
-      // The API is expected to return a list of member objects
-      group.value.member_ids = existingGroup.members.map(member => member.id);
+      // Fetch group details and members in parallel
+      const [groupData, groupMembers] = await Promise.all([
+        groupsService.getGroup(groupId),
+        groupsService.getGroupUsers(groupId)
+      ]);
+      group.value.name = groupData.name;
+      group.value.description = groupData.description || '';
+      group.value.member_ids = groupMembers.map(member => member.id);
+      // Store the original members to compare on save
+      originalMemberIds.value = [...group.value.member_ids];
     } catch (error) {
       message.value = 'Failed to load group data.';
       console.error('Error fetching group:', error);
@@ -97,14 +110,40 @@ const handleSave = async () => {
 
   const payload = {
     name: group.value.name,
-    member_ids: group.value.member_ids,
+    description: group.value.description,
   };
 
   try {
+    let groupId;
     if (isEditMode.value) {
-      await groupsService.updateGroup(route.params.id, payload);
+      groupId = route.params.id;
+      // 1. Update group details
+      await groupsService.updateGroup(groupId, payload);
+
+      // 2. Determine which users to add and remove
+      const newMemberIds = new Set(group.value.member_ids);
+      const oldMemberIds = new Set(originalMemberIds.value);
+
+      const membersToAdd = [...newMemberIds].filter(id => !oldMemberIds.has(id));
+      const membersToRemove = [...oldMemberIds].filter(id => !newMemberIds.has(id));
+
+      const promises = [];
+      if (membersToAdd.length > 0) {
+        promises.push(groupsService.addUsersToGroup(groupId, membersToAdd));
+      }
+      if (membersToRemove.length > 0) {
+        promises.push(groupsService.removeUsersFromGroup(groupId, membersToRemove));
+      }
+      await Promise.all(promises);
     } else {
-      await groupsService.createGroup(payload);
+      // 1. Create the group to get its ID
+      const newGroup = await groupsService.createGroup(payload);
+      groupId = newGroup.id;
+
+      // 2. Add all selected members to the new group
+      if (group.value.member_ids.length > 0) {
+        await groupsService.addUsersToGroup(groupId, group.value.member_ids);
+      }
     }
     router.push('/profile');
   } catch (error) {
@@ -120,7 +159,8 @@ const handleSave = async () => {
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
 .form-group { margin-bottom: 1.5rem; }
 .form-group label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
-.form-group input[type="text"] {
+.form-group input[type="text"],
+.form-group textarea {
   width: 100%;
   padding: 8px;
   border: 1px solid #ccc;

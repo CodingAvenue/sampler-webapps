@@ -89,40 +89,49 @@ def delete_group(
     db.commit()
     return
 
-@router.post("/{group_id}/users/{user_id}", response_model=schemas.Group)
+@router.post("/{group_id}/users", response_model=schemas.Group)
 def add_user_to_group(
-    user_id: int,
+    user_management: schemas.GroupUserManagement,
     group: models.Group = Depends(get_group_for_owner_or_admin),
     db: Session = Depends(get_db)
 ):
-    """Adds a user to a group. Requires owner or admin access."""
-    user = db.query(models.User).filter(models.User.id == user_id).first()
-    if not user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    """Adds one or more users to a group. Requires owner or admin access."""
+    users_to_add = db.query(models.User).filter(models.User.id.in_(user_management.user_ids)).all()
     
-    if user not in group.users:
-        group.users.append(user)
-        db.commit()
-        db.refresh(group)
+    if len(users_to_add) != len(user_management.user_ids):
+        found_user_ids = {user.id for user in users_to_add}
+        not_found_ids = [user_id for user_id in user_management.user_ids if user_id not in found_user_ids]
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Users with IDs {not_found_ids} not found.")
+
+    for user in users_to_add:
+        if user not in group.users:
+            group.users.append(user)
+            
+    db.commit()
+    db.refresh(group)
     
     return group
 
-@router.delete("/{group_id}/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{group_id}/users", status_code=status.HTTP_204_NO_CONTENT)
 def remove_user_from_group(
-    user_id: int,
+    user_management: schemas.GroupUserManagement,
     group: models.Group = Depends(get_group_for_owner_or_admin),
     db: Session = Depends(get_db)
 ):
-    """Removes a user from a group. Requires owner or admin access."""
-    user = db.query(models.User).filter(models.User.id == user_id).first()
-    if not user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    """Removes one or more users from a group. Requires owner or admin access."""
+    users_to_remove = db.query(models.User).filter(models.User.id.in_(user_management.user_ids)).all()
 
-    if user in group.users:
-        group.users.remove(user)
-        db.commit()
-    else:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User is not in this group")
+    if len(users_to_remove) != len(user_management.user_ids):
+        found_user_ids = {user.id for user in users_to_remove}
+        not_found_ids = [user_id for user_id in user_management.user_ids if user_id not in found_user_ids]
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Users with IDs {not_found_ids} not found.")
+
+    for user in users_to_remove:
+        if user in group.users:
+            group.users.remove(user)
+        # It's common to not raise an error if a user is already not in the group during a bulk delete
+
+    db.commit()
     
     return
 
