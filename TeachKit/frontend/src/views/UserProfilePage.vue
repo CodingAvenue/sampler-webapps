@@ -17,11 +17,11 @@
         :stories="stories"
         :is-loading="isLoadingStories"
         :message="message"
-        @copy-text="handleCopyText"
         @assign-groups="handleAssignGroups"
         @edit-story="handleEditStory"
         @go-to-questions="handleGoToQuestions"
         @delete-story="handleDeleteStory"
+        @toggle-public="handleTogglePublic"
       />
       <UserAssessmentReviews v-if="user.role !== 'explorer'"
         :reviews="assessmentReviews"
@@ -183,21 +183,6 @@ const formatDate = (dateString) => {
   return new Date(dateString).toLocaleString();
 };
 
-const handleCopyText = async (text) => {
-  try {
-    await navigator.clipboard.writeText(text);
-    message.value = 'Text copied to clipboard.';
-    setTimeout(() => {
-      if (message.value === 'Text copied to clipboard.') {
-        message.value = '';
-      }
-    }, 3000);
-  } catch (err) {
-    message.value = 'Failed to copy text.';
-    console.error('Failed to copy text: ', err);
-  }
-};
-
 const handleEditStory = (story) => {
   editingStory.value = story;
   showStoryEditModal.value = true;
@@ -240,6 +225,30 @@ const handleGroupsUpdated = (updatedStory) => {
   setTimeout(() => {
     if (message.value === 'Group assignments updated successfully.') message.value = '';
   }, 3000);
+};
+
+const handleTogglePublic = async (storyToToggle) => {
+  const originalPublicState = storyToToggle.is_public;
+  // Optimistically update the UI
+  storyToToggle.is_public = !storyToToggle.is_public;
+
+  try {
+    const updatedStory = await meService.toggleStoryPublic(storyToToggle.id);
+    // Find the story in the main array and update it with the response
+    const index = stories.value.findIndex((s) => s.id === updatedStory.id);
+    if (index !== -1) {
+      stories.value[index].is_public = updatedStory.is_public;
+    }
+    message.value = `Story is now ${updatedStory.is_public ? 'public' : 'private'}.`;
+    setTimeout(() => {
+      if (message.value.startsWith('Story is now')) message.value = '';
+    }, 3000);
+  } catch (error) {
+    // Revert on error
+    storyToToggle.is_public = originalPublicState;
+    message.value = 'Failed to update public status. Story may have explorers.';
+    console.error('Failed to toggle public status:', error);
+  }
 };
 
 const handleGoToQuestions = (submissionId) => {

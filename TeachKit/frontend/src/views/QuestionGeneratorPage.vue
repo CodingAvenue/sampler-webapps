@@ -2,13 +2,6 @@
   <div class="container">
     <div class="page-header">
       <h2>Question Generator</h2>
-      <div v-if="submission" class="public-toggle-container">
-        <label class="switch">
-          <input type="checkbox" :checked="submission.is_public" @change="togglePublicStatus" :disabled="isTogglingPublic">
-          <span class="slider round"></span>
-        </label>
-        <span class="toggle-label">Public</span>
-      </div>
     </div>
     <div v-if="isLoadingSubmission">
       <p>Loading story...</p>
@@ -90,7 +83,6 @@ const submission = ref(null);
 const questions = ref([]);
 const isLoadingSubmission = ref(true);
 const isGeneratingQuestions = ref(false);
-const isTogglingPublic = ref(false);
 const message = ref('');
 const numQuestions = ref(5);
 const keywords = ref('');
@@ -199,29 +191,6 @@ const handleGenerateQuestions = async () => {
   }
 };
 
-const togglePublicStatus = async () => {
-  if (!submission.value) return;
-
-  isTogglingPublic.value = true;
-  const originalPublicState = submission.value.is_public;
-
-  try {
-    const updatedSubmission = await meService.toggleStoryPublic(submission.value.id);
-    submission.value.is_public = updatedSubmission.is_public;
-    const statusMessage = `Story is now ${updatedSubmission.is_public ? 'public' : 'private'}.`;
-    handleUpdateMessage(statusMessage);
-  } catch (error) {
-    submission.value.is_public = originalPublicState; // Revert on error
-    if (error.response && error.response.status === 401) {
-      authStore.logout();
-    } else {
-      handleUpdateMessage('Failed to update public status.');
-    }
-  } finally {
-    isTogglingPublic.value = false;
-  }
-};
-
 const handleQuestionDeleted = (questionId) => {
   questions.value = questions.value.filter((q) => q.id !== questionId);
 };
@@ -316,61 +285,4 @@ const handleUpdateMessage = (newMessage) => {
   margin-top: 1rem;
 }
 
-.public-toggle-container {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.toggle-label {
-  font-weight: 500;
-}
-
-/* The switch - the box around the slider */
-.switch {
-  position: relative;
-  display: inline-block;
-  width: 50px;
-  height: 28px;
-}
-
-/* Hide default HTML checkbox */
-.switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-/* The slider */
-.slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: #ccc;
-  -webkit-transition: .4s;
-  transition: .4s;
-}
-
-.slider:before {
-  position: absolute;
-  content: "";
-  height: 20px;
-  width: 20px;
-  left: 4px;
-  bottom: 4px;
-  background-color: white;
-  -webkit-transition: .4s;
-  transition: .4s;
-}
-
-input:checked + .slider { background-color: var(--color-primary, #2196F3); }
-input:focus + .slider { box-shadow: 0 0 1px var(--color-primary, #2196F3); }
-input:checked + .slider:before { -webkit-transform: translateX(22px); -ms-transform: translateX(22px); transform: translateX(22px); }
-
-/* Rounded sliders */
-.slider.round { border-radius: 34px; }
-.slider.round:before { border-radius: 50%; }
 </style>

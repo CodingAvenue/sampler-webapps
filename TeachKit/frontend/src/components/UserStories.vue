@@ -29,10 +29,13 @@
           <tbody>
             <tr v-for="story in stories" :key="story.id">
               <td>
+                <div class="public-toggle-container" title="Toggle public visibility">
+                  <label class="switch">
+                    <input type="checkbox" :checked="story.is_public" @change="$emit('toggle-public', story)">
+                    <span class="slider round"></span>
+                  </label>
+                </div>
                 <div class="action-buttons">
-                  <button @click="$emit('copy-text', story.text_content)" class="icon-btn" title="Copy text to clipboard">
-                    <CopyIcon />
-                  </button>
                   <button @click="$emit('edit-story', story)" class="icon-btn" title="Edit story text">
                     <EditIcon />
                   </button>
@@ -78,7 +81,6 @@
 <script setup>
 import { RouterLink } from 'vue-router';
 
-import CopyIcon from '@/components/icons/CopyIcon.vue';
 import EditIcon from '@/components/icons/EditIcon.vue';
 import GroupsIcon from '@/components/icons/GroupsIcon.vue';
 import QuestionIcon from '@/components/icons/QuestionIcon.vue';
@@ -99,7 +101,7 @@ defineProps({
   },
 });
 
-defineEmits(['copy-text', 'edit-story', 'assign-groups', 'go-to-questions', 'delete-story']);
+defineEmits(['edit-story', 'assign-groups', 'go-to-questions', 'delete-story', 'toggle-public']);
 
 const truncateText = (text, length = 80) => {
   if (!text || text.length <= length) {
@@ -138,7 +140,11 @@ const truncateText = (text, length = 80) => {
 table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
 th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
 th { background-color: #f2f2f2; }
-.text-content-cell { max-width: 350px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
+td:first-child {
+  display: flex;
+  align-items: center;
+}
+.text-content-cell { max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
 .action-buttons { display: flex; align-items: center; gap: var(--spacing-2); }
 .icon-btn { background: none; border: none; cursor: pointer; padding: 5px; color: var(--color-text); transition: color 0.2s; display: flex; align-items: center; }
 .icon-btn:hover { color: var(--color-primary); }
@@ -163,4 +169,53 @@ th { background-color: #f2f2f2; }
   color: white;
   font-weight: 500;
 }
+
+.public-toggle-container {
+  margin-right: 1rem;
+}
+
+/* The switch - the box around the slider */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+}
+
+/* Hide default HTML checkbox */
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* The slider */
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  -webkit-transition: .4s;
+  transition: .4s;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 16px;
+  width: 16px;
+  left: 4px;
+  bottom: 4px;
+  background-color: white;
+  -webkit-transition: .4s;
+  transition: .4s;
+}
+
+input:checked + .slider { background-color: var(--color-primary, #2196F3); }
+input:checked + .slider:before { -webkit-transform: translateX(20px); -ms-transform: translateX(20px); transform: translateX(20px); }
+.slider.round { border-radius: 34px; }
+.slider.round:before { border-radius: 50%; }
 </style>
