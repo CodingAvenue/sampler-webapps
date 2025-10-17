@@ -15,7 +15,12 @@
       <div class="exploration-layout">
         <div class="story-panel">
           <div class="text-display">
-            <h3>Story Text</h3>
+            <div class="story-text-header">
+              <h3>Story Text</h3>
+              <button v-if="isReviewMode && review" @click="showFeedbackModal = true" class="btn btn-secondary">
+                See Feedback
+              </button>
+            </div>
             <pre>{{ story.text_content }}</pre>
           </div>
         </div>
@@ -29,24 +34,37 @@
             <div class="question-item">
               <p><strong>{{ currentQuestion.question_text }}</strong></p>
               <div v-if="currentQuestion.question_type === 'multiple_choice' && currentQuestion.choices">
-                <div v-for="choice in currentQuestion.choices" :key="choice.id" class="choice-item">
-                  <input type="radio" :name="`question-${currentQuestion.id}`" :id="`choice-${choice.id}`" :value="choice.id" v-model="answers[currentQuestion.id]">
+                <div v-for="choice in currentQuestion.choices" :key="choice.id" class="choice-item" :class="{ 'disabled-form': isReviewMode }">
+                  <input type="radio" :name="`question-${currentQuestion.id}`" :id="`choice-${choice.id}`" :value="choice.id" v-model="answers[currentQuestion.id]" :disabled="isReviewMode">
                   <label :for="`choice-${choice.id}`">{{ choice.choice_text }}</label>
                 </div>
               </div>
               <div v-else>
-                <textarea rows="4" placeholder="Your answer..." class="answer-textarea" v-model="answers[currentQuestion.id]"></textarea>
+                <textarea rows="4" placeholder="Your answer..." class="answer-textarea" v-model="answers[currentQuestion.id]" :disabled="isReviewMode"></textarea>
               </div>
             </div>
             <div class="question-navigation">
               <button @click="prevQuestion" :disabled="currentQuestionIndex === 0" class="btn">Previous</button>
               <button v-if="currentQuestionIndex < questions.length - 1" @click="nextQuestion" class="btn">Next</button>
-              <button v-else @click="submitAnswers" class="btn submit-btn">Submit Answers</button>
+              <button v-else @click="submitAnswers" class="btn submit-btn" :disabled="isReviewMode">Submit Answers</button>
             </div>
           </div>
           <div v-else>
             <p class="no-questions-message">This story does not have any questions yet.</p>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feedback Modal -->
+    <div v-if="showFeedbackModal" class="modal-overlay" @click.self="showFeedbackModal = false">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Reviewer's Feedback</h3>
+          <button @click="showFeedbackModal = false" class="close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <pre class="feedback-text">{{ review.review_text || 'No feedback comments were provided.' }}</pre>
         </div>
       </div>
     </div>
@@ -59,14 +77,19 @@ import { useRoute, useRouter, RouterLink } from 'vue-router';
 import meService from '@/services/me';
 import storiesService from '@/services/stories';
 import assessmentsService from '@/services/assessments';
+import { useExplorationStore } from '@/stores/exploration';
 
 const route = useRoute();
 const router = useRouter();
 const story = ref(null);
 const questions = ref([]);
+const review = ref(null);
 const isLoading = ref(true);
 const message = ref('');
 const isSuccessMessage = ref(false);
+const isReviewMode = ref(false);
+const explorationStore = useExplorationStore();
+const showFeedbackModal = ref(false);
 
 onMounted(async () => {
   const storyId = route.params.id;
@@ -79,20 +102,37 @@ onMounted(async () => {
     return;
   }
   try {
-    const storyData = isPublic
-      ? await storiesService.getPublicStory(storyId)
-      : await meService.getStory(storyId);
+    let storyData;
+    let assessmentData;
+
+    // Use data from the store if available (from "Check Reviews" flow)
+    if (explorationStore.storyForReview && explorationStore.assessmentForReview) {
+      storyData = explorationStore.storyForReview;
+      assessmentData = explorationStore.assessmentForReview;
+
+      if (assessmentData.reviews?.length > 0 && assessmentData.reviews[0].is_pending === false) {
+        review.value = assessmentData.reviews[0];
+      }
+      // Clear the store data after using it to prevent staleness
+      explorationStore.clearReviewData();
+    } else {
+      // Fetch data from API if not in the store
+      storyData = isPublic
+        ? await storiesService.getPublicStory(storyId)
+        : await meService.getStory(storyId);
+      assessmentData = await assessmentsService.getAssessment(assessmentId);
+    }
     story.value = storyData;
+
+    // Set review mode if the assessment is already completed
+    isReviewMode.value = !!assessmentData.completed_at;
 
     // Now fetch questions based on whether the story is public.
     const questionsData = storyData.is_public
       ? await storiesService.getPublicStoryQuestions(storyId)
       : await meService.getStoryQuestions(storyId);
-
     questions.value = questionsData || [];
 
-    // Fetch existing answers for the assessment
-    const assessmentData = await assessmentsService.getAssessment(assessmentId);
     const existingAnswersArray = assessmentData.answers || [];
 
     // Create a map for easy lookup of existing answers by question_id
@@ -196,10 +236,12 @@ const submitAnswers = async () => {
 .exploration-container { max-width: 1200px; }
 .story-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
 .exploration-layout { display: flex; gap: 2rem; }
-.story-panel { flex: 1; }
+.story-panel { flex: 1; min-width: 0; }
 .questions-panel { flex: 1; display: flex; }
 .text-display { background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: var(--border-radius); padding: 1.5rem; display: flex; flex-direction: column; max-height: 75vh; }
-.text-display h3 { margin-top: 0; }
+.story-text-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.story-text-header h3 { margin: 0; }
+.story-text-header .btn { padding: 4px 8px; font-size: 0.85rem; }
 .text-display pre { margin: 0; font-family: inherit; font-size: 1rem; white-space: pre-wrap; word-wrap: break-word; overflow-y: auto; flex-grow: 1; }
 .questions-content-wrapper { display: flex; flex-direction: column; justify-content: space-between; flex-grow: 1; background-color: #fdfdfd; border: 1px solid #eee; border-radius: var(--border-radius); padding: 1.5rem; }
 .questions-content-wrapper h3 { margin-top: 0; }
@@ -212,4 +254,24 @@ const submitAnswers = async () => {
 .question-progress { font-size: 0.9rem; color: #666; margin-bottom: 1rem; text-align: center; }
 .question-navigation { display: flex; justify-content: space-between; margin-top: auto; padding-top: 1rem; border-top: 1px solid #eee; }
 .no-questions-message { background-color: #fdfdfd; border: 1px solid #eee; border-radius: var(--border-radius); padding: 1.5rem; text-align: center; flex-grow: 1; }
+.disabled-form {
+  color: #6c757d;
+  cursor: not-allowed;
+}
+
+/* Modal Styles */
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+.modal-content { background-color: white; padding: 2rem; border-radius: var(--border-radius); width: 90%; max-width: 600px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); position: relative; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 1rem; margin-bottom: 1rem; }
+.modal-header h3 { margin: 0; }
+.close-btn { background: none; border: none; font-size: 1.75rem; cursor: pointer; line-height: 1; padding: 0; }
+.modal-body { max-height: 60vh; overflow-y: auto; }
+.feedback-text {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  background-color: #f8f9fa;
+  padding: 1rem;
+  border-radius: var(--border-radius);
+  border: 1px solid #dee2e6;
+}
 </style>

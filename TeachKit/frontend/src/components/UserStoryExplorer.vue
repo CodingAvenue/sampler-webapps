@@ -3,7 +3,7 @@
     <div class="stories-header">
       <h3>Explore Stories</h3>
     </div>
-    <div v-if="isLoading">
+    <div v-if="isLoading" class="loading-message">
       <p>Loading stories for exploration...</p>
     </div>
     <div v-else>
@@ -66,6 +66,7 @@ import { useRouter } from 'vue-router';
 import storiesService from '@/services/stories';
 import meService from '@/services/me';
 import assessmentsService from '@/services/assessments';
+import { useExplorationStore } from '@/stores/exploration';
 
 const router = useRouter();
 const stories = ref([]);
@@ -74,6 +75,7 @@ const isLoading = ref(true);
 const message = ref('');
 const storyQuestions = ref(new Map());
 const questionTypes = ref(new Map());
+const explorationStore = useExplorationStore();
 
 onMounted(async () => {
   try {
@@ -142,17 +144,25 @@ const getButtonTitle = (storyId) => {
 
 const getButtonClass = (storyId) => {
   const assessment = storyAssessments.value.get(storyId);
-  if (assessment?.reviews?.[0]?.is_pending === false) {
-    return 'btn-secondary';
-  } else if (assessment?.completed_at) {
-    return 'btn-completed';
+  if (assessment?.completed_at) {
+    if (assessment.reviews?.[0]?.is_pending === false) {
+      return 'btn-primary'; // Blue for "Check Reviews"
+    }
+    return 'btn-completed'; // Green for "Completed"
   }
   return '';
 };
 
 const isExploreButtonDisabled = (storyId) => {
   const assessment = storyAssessments.value.get(storyId);
-  return !!assessment?.completed_at;
+  // Disable if the assessment is completed, but NOT if there are reviews to check.
+  if (assessment?.completed_at) {
+    if (assessment.reviews?.[0]?.is_pending === false) {
+      return false; // Don't disable "Check Reviews"
+    }
+    return true; // Disable "Completed"
+  }
+  return false;
 };
 
 const getFinalizeButtonText = (storyId) => {
@@ -187,6 +197,7 @@ const handleExploration = async (storyId) => {
   const assessment = storyAssessments.value.get(storyId);
   // If the button is "Check Reviews", it implies a completed assessment exists.
   if (assessment?.completed_at && assessment.reviews?.[0]?.is_pending === false) {
+    explorationStore.setReviewData(story, assessment);
     // The exploration page already handles showing submitted answers, so we can reuse it.
     router.push({ name: 'story-exploration', params: { id: storyId, assessmentId: assessment.id }, query: { is_public: story.is_public } });
     return;
@@ -265,6 +276,10 @@ th { background-color: #f2f2f2; }
 .btn { font-size: 0.9rem; padding: 5px 10px; }
 .btn-secondary {
   background-color: #6c757d;
+  color: white;
+}
+.btn-primary {
+  background-color: var(--color-primary);
   color: white;
 }
 .btn-completed {
