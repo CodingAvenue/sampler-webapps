@@ -6,7 +6,7 @@
     <div v-if="isLoading" class="loading-message">
       <p>Loading stories for exploration...</p>
     </div>
-    <div v-else>
+    <div v-else-if="stories.length > 0">
       <p v-if="message" class="status-message">{{ message }}</p>
       <div v-if="stories.length > 0">
         <table>
@@ -36,6 +36,12 @@
                     class="btn btn-secondary"
                     :title="getFinalizeButtonTitle(story.id)"
                   >{{ getFinalizeButtonText(story.id) }}</button>
+                  <button
+                    v-if="storyAssessments.has(story.id)"
+                    @click="handleDeleteAssessment(story.id)"
+                    class="icon-btn delete-icon-btn align-right"
+                    title="Delete your exploration progress for this story"
+                  ><DeleteIcon /></button>
                 </div>
               </td>
               <td colspan="2" class="text-content-cell" :title="story.text_content">
@@ -55,7 +61,7 @@
           </tbody>
         </table>
       </div>
-      <p v-else-if="!message">No stories available for exploration yet.</p>
+      <p v-else-if="!message && stories.length === 0">No stories available for exploration yet.</p>
     </div>
   </div>
 </template>
@@ -67,6 +73,7 @@ import storiesService from '@/services/stories';
 import meService from '@/services/me';
 import assessmentsService from '@/services/assessments';
 import { useExplorationStore } from '@/stores/exploration';
+import DeleteIcon from '@/components/icons/DeleteIcon.vue';
 
 const router = useRouter();
 const stories = ref([]);
@@ -254,6 +261,25 @@ const handleFinalize = async (storyId) => {
   }
 };
 
+const handleDeleteAssessment = async (storyId) => {
+  const assessment = storyAssessments.value.get(storyId);
+  if (!assessment) return;
+
+  if (!confirm('Are you sure you want to delete this exploration progress? This will remove your existing answers and cannot be undone.')) {
+    return;
+  }
+
+  try {
+    await assessmentsService.deleteAssessment(assessment.id);
+    // Remove the assessment from the local state to update the UI.
+    assessments.value = assessments.value.filter(a => a.id !== assessment.id);
+    message.value = 'Exploration progress deleted successfully.';
+  } catch (error) {
+    console.error('Failed to delete assessment:', error);
+    message.value = 'Could not delete the exploration progress. Please try again.';
+  }
+};
+
 const truncateText = (text, length = 80) => {
   if (!text || text.length <= length) {
     return text;
@@ -288,6 +314,18 @@ th { background-color: #f2f2f2; }
   cursor: not-allowed;
   opacity: 0.8;
 }
+.btn-danger {
+  background-color: #d9534f;
+  color: white;
+}
+.icon-btn { background: none; border: none; cursor: pointer; padding: 5px; color: var(--color-text); transition: color 0.2s; display: flex; align-items: center; }
+.icon-btn:hover { color: var(--color-primary); }
+.delete-icon-btn { color: #d9534f; }
+.delete-icon-btn:hover { color: #c9302c; }
+.align-right {
+  margin-left: auto;
+}
+
 .access-tag {
   padding: 2px 6px;
   border-radius: var(--border-radius);

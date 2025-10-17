@@ -50,6 +50,16 @@ const assessmentsService = {
       throw error;
     }
   },
+
+  async deleteAssessment(assessmentId) {
+    try {
+      const response = await apiClient.delete(`/assessments/${assessmentId}`);
+      return response.data;
+    } catch (error) {
+      console.error(`Error deleting assessment ${assessmentId}:`, error);
+      throw error;
+    }
+  },
 };
 
 export default assessmentsService;

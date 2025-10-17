@@ -47,6 +47,28 @@ def start_new_assessment(
 
     return db_assessment
 
+@router.delete("/{assessment_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_assessment(
+    assessment_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """
+    Deletes an assessment.
+    Only the user who created the assessment can delete it.
+    Deleting an assessment will also delete all of its associated answers and reviews.
+    """
+    db_assessment = db.query(models.Assessment).filter(models.Assessment.id == assessment_id).first()
+
+    if not db_assessment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assessment not found")
+
+    if db_assessment.explorer_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission to delete this assessment")
+
+    db.delete(db_assessment)
+    db.commit()
+
 @router.get("/", response_model=List[schemas.Assessment])
 def get_my_assessments(
     status: AssessmentStatus = AssessmentStatus.ALL,
