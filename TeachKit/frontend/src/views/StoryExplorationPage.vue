@@ -18,7 +18,7 @@
             <div class="story-text-header">
               <h3>Story Text</h3>
               <button v-if="isReviewMode && review" @click="showFeedbackModal = true" class="btn btn-secondary">
-                See Feedback
+                See Reviewer's Feedback
               </button>
             </div>
             <pre>{{ story.text_content }}</pre>
@@ -33,14 +33,20 @@
             </div>
             <div class="question-item">
               <p><strong>{{ currentQuestion.question_text }}</strong></p>
+              <div v-if="isReviewMode && currentQuestionScore" class="score-display">
+                <div><strong>Score:</strong> {{ currentQuestionScore.value }}</div>
+                <div v-if="currentQuestionScore.comment" class="score-comment">
+                  {{ currentQuestionScore.comment }}
+                </div>
+              </div>
               <div v-if="currentQuestion.question_type === 'multiple_choice' && currentQuestion.choices">
                 <div v-for="choice in currentQuestion.choices" :key="choice.id" class="choice-item" :class="{ 'disabled-form': isReviewMode }">
-                  <input type="radio" :name="`question-${currentQuestion.id}`" :id="`choice-${choice.id}`" :value="choice.id" v-model="answers[currentQuestion.id]" :disabled="isReviewMode">
+                  <input type="radio" :name="`question-${currentQuestion.id}`" :id="`choice-${choice.id}`" :value="choice.id" v-model="answers[currentQuestion.id].value" :disabled="isReviewMode">
                   <label :for="`choice-${choice.id}`">{{ choice.choice_text }}</label>
                 </div>
               </div>
               <div v-else>
-                <textarea rows="4" placeholder="Your answer..." class="answer-textarea" v-model="answers[currentQuestion.id]" :disabled="isReviewMode"></textarea>
+                <textarea rows="4" placeholder="Your answer..." class="answer-textarea" v-model="answers[currentQuestion.id].value" :disabled="isReviewMode"></textarea>
               </div>
             </div>
             <div class="question-navigation">
@@ -135,25 +141,26 @@ onMounted(async () => {
 
     const existingAnswersArray = assessmentData.answers || [];
 
-    // Create a map for easy lookup of existing answers by question_id
+    // Create a map for easy lookup of existing answers by question_id.
+    // The map will store an object with the answer's ID and its value.
     const existingAnswersMap = new Map();
     for (const answer of existingAnswersArray) {
       const question = questions.value.find(q => q.id === answer.question_id);
       if (!question) continue;
 
+      const answerData = { id: answer.id, value: null };
       if (question.question_type === 'multiple_choice' && answer.selected_choice_index !== null && question.choices[answer.selected_choice_index]) {
-        existingAnswersMap.set(answer.question_id, question.choices[answer.selected_choice_index].id);
+        answerData.value = question.choices[answer.selected_choice_index].id;
       } else if (answer.answer_text !== null) {
-        existingAnswersMap.set(answer.question_id, answer.answer_text);
+        answerData.value = answer.answer_text;
       }
+      existingAnswersMap.set(answer.question_id, answerData);
     }
 
     // Initialize answers, pre-filling with existing answers
-    const initialAnswers = {};
-    questions.value.forEach(q => {
-      initialAnswers[q.id] = existingAnswersMap.get(q.id) || null;
-    });
-    answers.value = initialAnswers;
+    answers.value = Object.fromEntries(
+      questions.value.map(q => [q.id, existingAnswersMap.get(q.id) || { id: null, value: null }])
+    );
 
   } catch (error) {
     console.error('Failed to load story for exploration:', error);
@@ -175,6 +182,34 @@ const currentQuestion = computed(() => {
     return questions.value[currentQuestionIndex.value];
   }
   return null;
+});
+
+const currentQuestionScore = computed(() => {
+  if (!isReviewMode.value || !currentQuestion.value) {
+    return null;
+  }
+
+  const currentAnswer = answers.value[currentQuestion.value.id];
+  if (!currentAnswer || !currentAnswer.id) {
+    return null; // No answer submitted for this question.
+  }
+
+  // For short-answer questions, the score is in the review.scores array.
+  if (currentQuestion.value.question_type === 'short_answer' && review.value?.scores) {
+    const scoreData = review.value.scores.find(s => s.assessment_answer_id === currentAnswer.id);
+    if (scoreData) {
+      return {
+        value: scoreData.score_value,
+        comment: scoreData.score_comments
+      };
+    }
+    return null;
+  }
+
+  // For multiple-choice, the score is on the answer object itself.
+  // We need to find the original answer object from the initial fetch.
+  const originalAnswer = review.value?.assessment?.answers.find(a => a.id === currentAnswer.id);
+  return originalAnswer && originalAnswer.score !== null ? { value: originalAnswer.score, comment: null } : null;
 });
 
 const nextQuestion = () => {
@@ -199,7 +234,7 @@ const submitAnswers = async () => {
 
   const formattedAnswers = Object.keys(answers.value).map(questionId => {
     const question = questions.value.find(q => q.id === parseInt(questionId));
-    const answerValue = answers.value[questionId];
+    const answerValue = answers.value[questionId].value;
 
     const answerPayload = {
       question_id: parseInt(questionId),
@@ -249,6 +284,16 @@ const submitAnswers = async () => {
 .choice-item { margin-bottom: 0.5rem; }
 .choice-item input { margin-right: 0.5rem; }
 .answer-textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: var(--border-radius); font-size: 1rem; margin-top: 0.5rem; }
+.score-display {
+  color: #d9534f;
+  margin-bottom: 0.75rem;
+}
+.score-comment {
+  font-style: italic;
+  color: #d9534f;
+  margin-top: 0.25rem;
+}
+.score-display strong { font-weight: 700; }
 .status-message { color: #d9534f; margin-top: 1rem; }
 .status-message.success { color: #5cb85c; }
 .question-progress { font-size: 0.9rem; color: #666; margin-bottom: 1rem; text-align: center; }
