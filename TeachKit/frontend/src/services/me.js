@@ -11,6 +11,16 @@ const meService = {
     }
   },
 
+  async updateMe(userData) {
+    try {
+      const response = await apiClient.put(`/users/me`, userData);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating current user:', error);
+      throw error;
+    }
+  },
+
   async getMyStories() {
     try {
       const response = await apiClient.get(`/stories`);

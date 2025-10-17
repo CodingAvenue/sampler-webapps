@@ -22,10 +22,20 @@ export const useAuthStore = defineStore('auth', () => {
     router.push({ name: 'login' });
   }
 
+  function setUser(newUserData) {
+    // Keep the existing token, but update the user details
+    const updatedUser = { ...user.value, ...newUserData };
+    user.value = updatedUser;
+    // Also update localStorage so the changes persist across reloads
+    if (authService.getCurrentUser()) {
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+    }
+  }
+
   async function checkToken() {
     // On app load, re-validate the token and fetch fresh user data
     user.value = await authService.revalidateUser();
   }
 
-  return { user, isAuthenticated, isAdmin, login, logout, checkToken };
+  return { user, isAuthenticated, isAdmin, login, logout, checkToken, setUser };
 });

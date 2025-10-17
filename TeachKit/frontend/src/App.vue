@@ -1,9 +1,12 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
 import { onMounted, ref } from 'vue';
+import { storeToRefs } from 'pinia';
 import { useAuthStore } from '@/stores/auth';
+import UserSettingsModal from '@/components/UserSettingsModal.vue';
 
 const authStore = useAuthStore();
+const { user } = storeToRefs(authStore);
 const isMenuOpen = ref(false);
 
 onMounted(() => {
@@ -15,6 +18,15 @@ const handleLogout = () => {
   authStore.logout();
   isMenuOpen.value = false;
 };
+
+const showSettingsModal = ref(false);
+const handleSettingsUpdated = () => {
+  // Log user out after a short delay to allow them to see the success message.
+  setTimeout(() => {
+    showSettingsModal.value = false;
+    authStore.logout();
+  }, 1500);
+};
 </script>
 
 <template>
@@ -24,6 +36,7 @@ const handleLogout = () => {
       <div class="nav-actions">
         <nav>
           <RouterLink to="/profile">Profile</RouterLink>
+          <a href="#" @click.prevent="showSettingsModal = true">Settings</a>
           <RouterLink v-if="authStore.isAdmin" to="/users">User Management</RouterLink>
           <button @click="handleLogout" class="logout">Logout</button>
         </nav>
@@ -32,6 +45,7 @@ const handleLogout = () => {
         </button>
         <div v-if="isMenuOpen" class="dropdown-menu" @mouseleave="isMenuOpen = false">
           <nav>
+            <a href="#" @click.prevent="showSettingsModal = true; isMenuOpen = false">Settings</a>
             <RouterLink to="/profile" @click="isMenuOpen = false">Profile</RouterLink>
           </nav>
           <hr />
@@ -42,6 +56,13 @@ const handleLogout = () => {
   </header>
 
   <RouterView />
+
+  <UserSettingsModal
+    v-if="showSettingsModal && user"
+    :user="user"
+    @close="showSettingsModal = false"
+    @user-updated="handleSettingsUpdated"
+  />
 </template>
 
 <style scoped>

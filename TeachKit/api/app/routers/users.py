@@ -57,6 +57,39 @@ def read_users_me(current_user: schemas.UserInDB = Depends(get_current_user)):
     """Retrieves details of the currently authenticated user."""
     return current_user
 
+@router.put("/me", response_model=schemas.UserInDB)
+def update_me(
+    user_update: schemas.UserMeUpdate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """Updates the current user's username, email, or password."""
+    update_data = user_update.dict(exclude_unset=True)
+
+    if 'username' in update_data and update_data['username'] != current_user.username:
+        # Check if new username is already taken
+        existing_user = db.query(models.User).filter(models.User.username == update_data['username']).first()
+        if existing_user:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username already registered")
+        current_user.username = update_data['username']
+
+    if 'email' in update_data and update_data['email'] != current_user.email:
+        # Check if new email is already taken by another user
+        existing_user = db.query(models.User).filter(models.User.email == update_data['email']).first()
+        if existing_user and existing_user.id != current_user.id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered")
+        current_user.email = update_data['email']
+
+    if 'password' in update_data and update_data['password']:
+        hashed_password = auth.get_password_hash(update_data['password'])
+        current_user.hashed_password = hashed_password
+
+    db.add(current_user)
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
 @router.put("/{user_id}", response_model=schemas.UserInDB)
 def update_user(user_id: int, user: schemas.UserUpdate, db: Session = Depends(get_db), admin: schemas.UserInDB = Depends(get_current_admin)):
     """Updates a user's information (admin access required)."""
