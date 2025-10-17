@@ -56,6 +56,16 @@ const usersService = {
       throw error;
     }
   },
+
+  async getMyCreatedExplorers() {
+    try {
+      const response = await apiClient.get('/users/my-created');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching my created explorer users:', error);
+      throw error;
+    }
+  },
 };
 
 export default usersService;

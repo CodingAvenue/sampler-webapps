@@ -53,9 +53,13 @@ import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import groupsService from '@/services/groups';
 import usersService from '@/services/users';
+import { useAuthStore } from '@/stores/auth';
+import { storeToRefs } from 'pinia';
 
 const route = useRoute();
 const router = useRouter();
+const authStore = useAuthStore();
+const { user: authUser } = storeToRefs(authStore);
 
 const group = ref({
   name: '',
@@ -74,7 +78,11 @@ const isEditMode = computed(() => !!route.params.id);
 onMounted(async () => {
   // Fetch all potential members (explorers)
   try {
-    allExplorers.value = await usersService.getExplorers();
+    if (authUser.value?.role === 'creator') {
+      allExplorers.value = await usersService.getMyCreatedExplorers();
+    } else {
+      allExplorers.value = await usersService.getExplorers();
+    }
   } catch (error) {
     message.value = 'Failed to load users.';
     console.error('Error fetching explorers:', error);
