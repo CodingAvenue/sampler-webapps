@@ -63,11 +63,11 @@
               </div>
               <div class="save-action-container">
                 <button 
-                  class="btn btn-secondary btn-sm save-score-btn" 
+                  :class="['btn', 'btn-sm', 'save-score-btn', completed ? 'btn-danger' : 'btn-secondary']"
                   @click="handleSaveScore(item.answerItem, item.scoreItem)"
                   :disabled="item.answerItem.isSaving"
                 >
-                  {{ item.answerItem.isSaving ? 'Saving...' : 'Save Score' }}
+                  {{ item.answerItem.isSaving ? 'Saving...' : (completed ? 'Revise Score' : 'Save Score') }}
                 </button>
                 <span v-if="item.answerItem.saveStatusMessage" class="item-status-message" :class="{ 'success': item.answerItem.saveStatusIsSuccess }">
                   {{ item.answerItem.saveStatusMessage }}
@@ -77,12 +77,12 @@
           </div>
           <div class="submission-actions">
             <button 
-              class="btn btn-primary" 
+              :class="['btn', completed ? 'btn-danger' : 'btn-primary']"
               @click="showCompleteReviewModal = true"
               :disabled="!allShortAnswersScored"
               title="All short-answer questions must be scored before completing the review."
             >
-              Complete Review
+              {{ completed ? 'Revise Review' : 'Complete Review' }}
             </button>
           </div>
         </div>
@@ -95,6 +95,8 @@
       v-if="showCompleteReviewModal"
       :is-saving="isCompletingReview"
       :error-message="completeReviewError"
+      :initial-text="completed && review ? review.review_text : ''"
+      :completed="completed"
       @close="showCompleteReviewModal = false"
       @save="handleCompleteReview"
     />
@@ -113,6 +115,7 @@ const review = ref(null);
 const isLoading = ref(true);
 const message = ref(''); // For page-level errors
 const storyText = ref('');
+const completed = ref(false);
 
 const showCompleteReviewModal = ref(false);
 const isCompletingReview = ref(false);
@@ -140,6 +143,7 @@ const reviewItems = computed(() => {
 onMounted(async () => {
   const reviewId = route.params.reviewId;
   storyText.value = history.state.storyText;
+  completed.value = history.state.completed;
 
   if (!reviewId) {
     message.value = 'No assessment ID provided.';
@@ -344,6 +348,10 @@ const handleCompleteReview = async (reviewText) => {
 .submission-actions button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
+}
+.btn-danger {
+  background-color: #d9534f;
+  border-color: #d9534f;
 }
 .submission-actions { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #eee; text-align: right; }
 </style>

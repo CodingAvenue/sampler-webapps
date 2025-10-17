@@ -11,24 +11,24 @@
         <table>
           <thead>
             <tr>
-              <th>Pending</th>
               <th>Story Text</th>
               <th>Answered By</th>
               <th>Submitted On</th>
+              <th>Review Status</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="review in reviews" :key="review.id">
-              <td class="pending-cell">
-                <span v-if="review.is_pending === true">Yes</span>
-                <span v-else>No</span>
-              </td>
               <td class="text-content-cell" :title="review.story_text">
                 {{ truncateText(review.story_text) }}
               </td>
               <td>{{ review.explorer_username }}</td>
               <td>{{ formatDate(review.completed_at) }}</td>
+              <td class="pending-cell">
+                <span v-if="review.is_pending === true">Pending</span>
+                <span v-else>Completed</span>
+              </td>
               <td>
                 <div class="action-buttons">
                   <button 
@@ -38,8 +38,10 @@
                   >
                     Review
                   </button>
-                  <button v-else class="btn btn-completed" disabled>
-                    Review Completed
+                  <button v-else class="btn btn-completed"
+                    @click="$emit('review-assessment', { reviewId: review.review_id, storyText: review.story_text, completed: true })" 
+                  >
+                    Revise Review
                   </button>
                 </div>
               </td>
@@ -92,9 +94,8 @@ th { background-color: #f2f2f2; }
 .action-buttons { display: flex; align-items: center; gap: var(--spacing-2); }
 .btn { font-size: 0.9rem; padding: 5px 10px; }
 .btn-completed {
-  background-color: #5cb85c;
+  background-color: #d9534f;
   color: white;
-  cursor: not-allowed;
   opacity: 0.8;
 }
 </style>

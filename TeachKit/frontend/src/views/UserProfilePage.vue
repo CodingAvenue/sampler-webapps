@@ -246,8 +246,9 @@ const handleGoToQuestions = (submissionId) => {
   router.push({ name: 'submission-questions', params: { id: submissionId } });
 };
 
-const handleReviewAssessment = ({ reviewId, storyText }) => {
-  router.push({ name: 'assessment-review', params: { reviewId }, state: { storyText } });
+const handleReviewAssessment = ({ reviewId, storyText, completed = false}) => {
+  console.log(reviewId, storyText, completed);
+  router.push({ name: 'assessment-review', params: { reviewId }, state: { storyText , completed } });
 };
 
 const handleDeleteStory = async (storyId) => {

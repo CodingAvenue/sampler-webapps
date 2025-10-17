@@ -17,8 +17,8 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" @click="$emit('close')" :disabled="isSaving">Cancel</button>
-        <button class="btn btn-primary" @click="handleSave" :disabled="isSaving || !reviewText.trim()">
-          {{ isSaving ? 'Saving...' : 'Complete and Save' }}
+        <button :class="['btn', props.completed ? 'btn-danger' : 'btn-primary']" @click="handleSave" :disabled="isSaving || !reviewText.trim()">
+          {{ isSaving ? 'Saving...' : (props.completed ? 'Complete Revision and Save' : 'Complete and Save') }}
         </button>
       </div>
     </div>
@@ -37,11 +37,19 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  initialText: {
+    type: String,
+    default: '',
+  },
+  completed: {
+    type: Boolean,
+    default: false,
+  }
 });
 
 const emit = defineEmits(['close', 'save']);
 
-const reviewText = ref('');
+const reviewText = ref(props.initialText);
 
 const handleSave = () => {
   if (reviewText.value.trim()) {
@@ -59,4 +67,8 @@ const handleSave = () => {
 .modal-body .review-textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: var(--border-radius); font-size: 1rem; margin-top: 1rem; resize: vertical; }
 .modal-footer { display: flex; justify-content: flex-end; gap: 1rem; border-top: 1px solid #eee; padding-top: 1rem; margin-top: 1rem; }
 .error-message { color: #d9534f; margin-top: 0.5rem; }
+.btn-danger {
+  background-color: #d9534f;
+  border-color: #d9534f;
+}
 </style>
