@@ -27,12 +27,15 @@ def upgrade():
     sa.Column('email', sa.String(), nullable=False),
     sa.Column('hashed_password', sa.String(), nullable=False),
     sa.Column('role', userrole_enum, nullable=False, server_default='EXPLORER'),
+    sa.Column('created_by_id', sa.Integer(), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=True),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_users_email'), 'users', ['email'], unique=True)
     op.create_index(op.f('ix_users_username'), 'users', ['username'], unique=True)
+    op.create_foreign_key('fk_users_created_by_id_users', 'users', 'users', ['created_by_id'], ['id'])
+
 
     op.create_table('stories',
     sa.Column('id', sa.Integer(), nullable=False),

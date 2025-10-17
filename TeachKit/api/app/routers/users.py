@@ -13,8 +13,20 @@ router = APIRouter(
 )
 
 @router.post("/", response_model=schemas.UserInDB, status_code=status.HTTP_201_CREATED)
-def create_user(user: schemas.UserCreate, db: Session = Depends(get_db), admin: schemas.UserInDB = Depends(get_current_admin)):
-    """Creates a new user (admin access required)."""
+def create_user(user: schemas.UserCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+    """
+    Creates a new user.
+    - Administrators can create users with any role.
+    - Creators can only create users with the 'explorer' role.
+    """
+    if current_user.role not in [models.UserRole.ADMINISTRATOR, models.UserRole.CREATOR]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission to create users.")
+
+    # If the creator is creating a user, force the role to be EXPLORER
+    user_role = user.role
+    if current_user.role == models.UserRole.CREATOR:
+        user_role = models.UserRole.EXPLORER
+
     existing_user = db.query(models.User).filter(
         or_(models.User.username == user.username, models.User.email == user.email)
     ).first()
@@ -29,7 +41,8 @@ def create_user(user: schemas.UserCreate, db: Session = Depends(get_db), admin: 
         username=user.username,
         email=user.email,
         hashed_password=hashed_password,
-        role=user.role
+        role=user_role,
+        created_by_id=current_user.id
     )
     db.add(db_user)
     db.commit()
@@ -56,6 +69,20 @@ def get_users(
 def read_users_me(current_user: schemas.UserInDB = Depends(get_current_user)):
     """Retrieves details of the currently authenticated user."""
     return current_user
+
+@router.get("/my-created", response_model=List[schemas.UserInDB])
+def get_my_created_users(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """
+    Retrieves a list of all explorer users created by the current user.
+    Requires CREATOR role.
+    """
+    if current_user.role != models.UserRole.CREATOR:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission to view this resource.")
+    
+    return current_user.created_users
 
 @router.put("/me", response_model=schemas.UserInDB)
 def update_me(
