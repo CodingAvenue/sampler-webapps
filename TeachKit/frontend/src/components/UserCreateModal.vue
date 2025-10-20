@@ -17,7 +17,7 @@
           <label for="password">Password</label>
           <input type="password" id="password" v-model="newUser.password" required />
         </div>
-        <div class="form-group">
+        <div v-if="authUser?.role !== 'creator'" class="form-group">
           <label for="role">Role</label>
           <select id="role" v-model="newUser.role">
             <option value="explorer">Explorer</option>
@@ -42,14 +42,18 @@
 <script setup>
 import { ref } from 'vue';
 import usersService from '@/services/users';
+import { useAuthStore } from '@/stores/auth';
+import { storeToRefs } from 'pinia';
 
 const emit = defineEmits(['close', 'user-created']);
+const authStore = useAuthStore();
+const { user: authUser } = storeToRefs(authStore);
 
 const newUser = ref({
   username: '',
   email: '',
   password: '',
-  role: 'user',
+  role: 'explorer',
 });
 const isSaving = ref(false);
 const errorMessage = ref('');

@@ -17,7 +17,7 @@
           <label for="password">Password</label>
           <input type="password" id="password" v-model="editableUser.password" placeholder="Leave blank to keep current password" />
         </div>
-        <div v-if="editableUser.role !== 'administrator'" class="form-group">
+        <div v-if="authUser?.role !== 'creator' && editableUser.role !== 'administrator'" class="form-group">
           <label for="role">Role</label>
           <select id="role" v-model="editableUser.role">
             <option value="explorer">Explorer</option>
@@ -41,6 +41,10 @@
 <script setup>
 import { ref, watch } from 'vue';
 import usersService from '@/services/users';
+import { useAuthStore } from '@/stores/auth';
+import { storeToRefs } from 'pinia';
+
+const { user: authUser } = storeToRefs(useAuthStore());
 
 const props = defineProps({
   user: {

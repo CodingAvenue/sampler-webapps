@@ -47,7 +47,7 @@ class User(Base):
     # Self-referential relationship to track who created whom
     created_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     creator = relationship("User", remote_side=[id], back_populates="created_users")
-    created_users = relationship("User", back_populates="creator")
+    created_users = relationship("User", back_populates="creator", cascade="all, delete-orphan")
     
     # Relationship to Story. 'back_populates' links the relationship in both directions.
     stories = relationship("Story", back_populates="user", cascade="all, delete-orphan")

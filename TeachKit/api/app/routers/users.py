@@ -118,36 +118,71 @@ def update_me(
 
 
 @router.put("/{user_id}", response_model=schemas.UserInDB)
-def update_user(user_id: int, user: schemas.UserUpdate, db: Session = Depends(get_db), admin: schemas.UserInDB = Depends(get_current_admin)):
-    """Updates a user's information (admin access required)."""
+def update_user(
+    user_id: int,
+    user_update: schemas.UserUpdate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    """
+    Updates a user's information.
+    - Admins can update any user.
+    - Creators can only update users they have created.
+    """
     db_user = db.query(models.User).filter(models.User.id == user_id).first()
     if db_user is None:
         raise HTTPException(status_code=404, detail="User not found")
-    
-    update_data = user.dict(exclude_unset=True)
+
+    # Authorization check
+    is_admin = current_user.role == models.UserRole.ADMINISTRATOR
+    is_creator_of_user = (current_user.role == models.UserRole.CREATOR and db_user.created_by_id == current_user.id)
+
+    if not (is_admin or is_creator_of_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission to update this user.")
+
+    update_data = user_update.dict(exclude_unset=True)
 
     if 'username' in update_data and update_data['username'] != db_user.username:
         if db.query(models.User).filter(models.User.username == update_data['username']).first():
             raise HTTPException(status_code=400, detail="Username already registered")
 
     if 'email' in update_data and update_data['email'] != db_user.email:
-        if db.query(models.User).filter(models.User.email == update_data['email']).first():
+        existing_user = db.query(models.User).filter(models.User.email == update_data['email']).first()
+        if existing_user and existing_user.id != user_id:
             raise HTTPException(status_code=400, detail="Email already registered")
+
+    # Silently ignore role changes from non-admins
+    if 'role' in update_data and not is_admin:
+        del update_data['role']
 
     for key, value in update_data.items():
         setattr(db_user, key, value)
-    
+
     db.commit()
     db.refresh(db_user)
     return db_user
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_user(user_id: int, db: Session = Depends(get_db), admin: schemas.UserInDB = Depends(get_current_admin)):
-    """Deletes a user (admin access required)."""
+def delete_user(user_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+    """
+    Deletes a user.
+    - **Admins**: Can delete any user. If an admin deletes a `CREATOR`, all associated
+      data (including users created by them, their stories, groups, and related
+      assessments) will be deleted via database cascade.
+    - **Creators**: Can only delete users they have created.
+    - **Explorers**: Cannot delete any users.
+    """
     db_user = db.query(models.User).filter(models.User.id == user_id).first()
     if db_user is None:
         raise HTTPException(status_code=404, detail="User not found")
-    
+
+    # Authorization check
+    is_admin = current_user.role == models.UserRole.ADMINISTRATOR
+    is_creator_of_user = (current_user.role == models.UserRole.CREATOR and db_user.created_by_id == current_user.id)
+
+    if not (is_admin or is_creator_of_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have permission to delete this user.")
+
     db.delete(db_user)
     db.commit()
     return
