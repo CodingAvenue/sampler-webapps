@@ -272,6 +272,11 @@ class AIProviderUserAssignment(BaseModel):
     user_id: int
     endpoint_id: int
 
+# Schemas for AI Service Sampler
+class AISamplerRequest(BaseModel):
+    text: str
+    provider_id: Optional[int] = None
+
 # Schemas for Groups
 class GroupBase(BaseModel):
     name: str

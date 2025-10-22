@@ -12,17 +12,21 @@
     <div v-else>
       <form @submit.prevent="handleSetProvider">
         <div class="form-group">
-          <label for="default-ai-provider">Default AI Service Provider:</label>
+          <div class="provider-label-header">
+            <label for="default-ai-provider">Default AI Service Provider:</label>
+            <button type="button" @click="showAddProviderModal = true" class="btn">Add Provider</button>
+          </div>
           <div class="provider-actions">
             <select id="default-ai-provider" v-model="settings.default_ai_provider">
               <option v-for="provider in aiProviders" :key="provider.id" :value="provider.id">
                 {{ provider.name }} ({{ provider.host }})
               </option>
             </select>
+            <button type="button" @click="showEditProviderModal = true" class="btn btn-secondary">Edit</button>
             <button type="button" @click="showEndpointDetailsModal = true" class="btn btn-secondary">View</button>
             <button type="button" @click="showAiSamplerModal = true" class="btn btn-success">Preview</button>
             <button type="submit" class="btn btn-primary" :disabled="isSaving">
-              {{ isSaving ? 'Saving...' : 'Set Provider' }}
+              {{ isSaving ? 'Saving...' : 'Set Provider As Default' }}
             </button>
           </div>
         </div>
@@ -44,6 +48,19 @@
       @close="showEndpointDetailsModal = false"
       :provider="selectedProvider?.id"
     />
+
+    <AiProviderCreateModal
+      v-if="showAddProviderModal"
+      @close="showAddProviderModal = false"
+      @provider-added="handleProviderAdded"
+    />
+
+    <AiProviderEditModal
+      v-if="showEditProviderModal && selectedProvider"
+      :provider="selectedProvider"
+      @close="showEditProviderModal = false"
+      @provider-updated="handleProviderUpdated"
+    />
   </div>
 </template>
 
@@ -54,6 +71,8 @@ import appSettingsService from '@/services/appSettings'; // Assuming this servic
 import { useAuthStore } from '@/stores/auth';
 import AiSamplerModal from '@/components/AiSamplerModal.vue';
 import AiEndpointDetailsModal from '@/components/AiEndpointDetailsModal.vue';
+import AiProviderCreateModal from '@/components/AiProviderCreateModal.vue';
+import AiProviderEditModal from '@/components/AiProviderEditModal.vue';
 
 const authStore = useAuthStore();
 
@@ -67,6 +86,8 @@ const message = ref('');
 const isSuccess = ref(false);
 const showAiSamplerModal = ref(false);
 const showEndpointDetailsModal = ref(false);
+const showAddProviderModal = ref(false);
+const showEditProviderModal = ref(false);
 
 const selectedProvider = computed(() =>
   aiProviders.value.find(p => p.id === settings.value.default_ai_provider)
@@ -124,12 +145,30 @@ const handleSetProvider = async () => {
   }
 };
 
+const handleProviderAdded = () => {
+  showAddProviderModal.value = false;
+  message.value = 'New AI provider added successfully!';
+  isSuccess.value = true;
+  fetchData(); // Refresh the list of providers
+  setTimeout(() => { message.value = ''; }, 3000);
+};
+
+const handleProviderUpdated = () => {
+  showEditProviderModal.value = false;
+  message.value = 'AI provider updated successfully!';
+  isSuccess.value = true;
+  fetchData(); // Refresh the list of providers
+  setTimeout(() => { message.value = ''; }, 3000);
+};
+
 onMounted(() => {
   fetchData();
 });
 </script>
 
 <style scoped>
+.provider-label-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+.provider-label-header label { font-weight: bold; margin-bottom: 0; }
 .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
 .form-group { margin-bottom: 1.5rem; }
 .form-group label { display: block; margin-bottom: 0.5rem; font-weight: bold; }

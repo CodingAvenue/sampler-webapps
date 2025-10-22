@@ -40,25 +40,73 @@ async def _call_ai_service(
     with added resilience through retries on transient errors.
     """
     last_exception = None
+
+    headers = {}
+    if endpoint.additional_data and "custom_headers" in endpoint.additional_data:
+        headers = endpoint.additional_data["custom_headers"]
+
     for attempt in range(retries):
         try:
-            # Increased timeout to handle potentially long-running AI generation
-            async with httpx.AsyncClient(timeout=60.0) as client:
+            # --- Payload Construction ---
+            # Check for a custom payload structure in additional_data
+            if endpoint.additional_data and "payload_template" in endpoint.additional_data:
+                # Use the template from additional_data, substituting placeholders
+                template_str = json.dumps(endpoint.additional_data["payload_template"])
+                
+                # Replace placeholders for prompt and model
+                # We escape the prompt to ensure it's a valid JSON string literal
+                template_str = template_str.replace("{prompt}", json.dumps(prompt)[1:-1])
+                template_str = template_str.replace("{model}", endpoint.model)
+                
+                payload = json.loads(template_str)
+            else:
+                # Default payload for providers like Ollama's /api/generate
                 payload = {
                     "model": endpoint.model,
                     "prompt": prompt,
                     "stream": False,
                     "format": "json"
                 }
-                api_url = f"http://{endpoint.host}:{endpoint.port}{endpoint.api_endpoint}"
-                response = await client.post(api_url, json=payload)
+
+            # Increased timeout to handle potentially long-running AI generation
+            async with httpx.AsyncClient(timeout=60.0, headers=headers) as client:
+                port_part = f":{endpoint.port}" if endpoint.port else ""
+                api_url = f"https://{endpoint.host}{port_part}{endpoint.api_endpoint}" if endpoint.port == 0 else f"http://{endpoint.host}{port_part}{endpoint.api_endpoint}"
+
+                response = await client.post(api_url, json=payload) # Headers are now part of the client
                 response.raise_for_status()
                 data = response.json()
 
-                # When using format: "json", Ollama returns a JSON string in the 'response' field.
-                # This string needs to be parsed.
-                response_str = data.get("response", "{}")
-                return json.loads(response_str)
+                # --- Response Parsing ---
+                # The location of the JSON string in the response can vary between providers.
+                # We use `additional_data.response_data_path` to find it.
+                # Example for Anthropic: ["content", 0, "text"]
+                # Example for Ollama: ["response"]
+                response_str = "{}"
+                if endpoint.additional_data and "response_data_path" in endpoint.additional_data:
+                    path = endpoint.additional_data["response_data_path"]
+                    temp_data = data
+                    try:
+                        for key in path:
+                            temp_data = temp_data[key]
+                        if isinstance(temp_data, str):
+                            # 1. Remove newlines
+                            cleaned_str = temp_data.replace('\n', '')
+                            # 2. Find the first '{'
+                            start_index = cleaned_str.find('{')
+                            # 3. Find the last '}'
+                            end_index = cleaned_str.rfind('}')
+                            if start_index != -1 and end_index != -1 and end_index > start_index:
+                                response_str = cleaned_str[start_index:end_index+1]
+                            else:
+                                response_str = temp_data # Fallback to original if slicing fails
+                    except (KeyError, IndexError, TypeError):
+                        # If path is invalid, we'll fall through and raise an error later
+                        pass
+                else:
+                    # Default behavior for providers like Ollama
+                    response_str = data.get("response", "{}")
+                return json.loads(response_str) # This will raise JSONDecodeError if response_str is not valid JSON
 
         except httpx.RequestError as e:
             last_exception = ConnectionError(f"Failed to connect to AI service: {e}")

@@ -44,6 +44,22 @@ const appSettingsService = {
       throw error;
     }
   },
+
+  /**
+   * Updates an AI provider.
+   * @param {number} providerId - The ID of the provider to update.
+   * @param {Object} providerData - The data to update the provider with.
+   * @returns {Promise<Object>} A promise that resolves with the updated provider data.
+   */
+  async updateAiProvider(providerId, providerData) {
+    try {
+      const response = await apiClient.put(`/ai-providers/${providerId}`, providerData);
+      return response.data;
+    } catch (error) {
+      console.error(`Error updating provider ${providerId}:`, error);
+      throw error;
+    }
+  },
 };
 
 export default appSettingsService;

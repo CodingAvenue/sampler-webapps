@@ -34,6 +34,7 @@ def create_ai_endpoint(
     Creates a new AI service endpoint. Only accessible by administrators.
     If `is_default` is true, any other existing default will be unset.
     """
+
     existing_endpoint = db.query(models.AIEndpoint).filter(models.AIEndpoint.name == endpoint.name).first()
     if existing_endpoint:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="An AI endpoint with this name already exists.")
