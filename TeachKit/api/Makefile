@@ -16,6 +16,10 @@ build:
 up:
 	docker-compose up
 
+# Build and start all services, host hostname is now "localhost", adjust accordingly
+up-hn:
+	docker-compose -f docker-compose-hostnet.yml up 
+
 # Build and start all services in detached mode
 upd:
 	docker-compose up -d

@@ -4,6 +4,8 @@ FROM python:3.9-slim
 # Set the working directory inside the container
 WORKDIR /app
 
+RUN apt-get update && apt-get install -y --no-install-recommends curl iproute2 && rm -rf /var/lib/apt/lists/*
+
 # Copy the requirements file first to leverage Docker's caching
 COPY requirements.txt .
 

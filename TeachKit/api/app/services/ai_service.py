@@ -4,7 +4,6 @@ from typing import List, Optional, Dict, Any, Union
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
-from ..config import settings
 from .. import models
 
 class Question(BaseModel):
@@ -16,8 +15,7 @@ def get_ai_endpoint(db: Session, user: Optional[models.User] = None) -> models.A
     """
     Determines the AI endpoint to use based on user assignment or system default.
     - Prioritizes the first endpoint assigned to the user.
-    - Falls back to the system-wide default endpoint.
-    - As a final fallback, uses configuration from the environment (`.env` file).
+    - Falls back to the system-wide default endpoint if no user-specific one is found.
     - If none are found, raises a ValueError.
     """
     if user and user.ai_endpoints:
@@ -27,17 +25,7 @@ def get_ai_endpoint(db: Session, user: Optional[models.User] = None) -> models.A
     if default_endpoint:
         return default_endpoint
 
-    # Fallback to .env settings if no DB configuration is found
-    if all([settings.ai_host, settings.ai_port, settings.ai_model, settings.ai_api_endpoint]):
-        return models.AIEndpoint(
-            name="Default from .env",
-            host=settings.ai_host,
-            port=settings.ai_port,
-            model=settings.ai_model,
-            api_endpoint=settings.ai_api_endpoint
-        )
-
-    raise ValueError("No AI endpoint configured. Please assign one to the user, set a default AI endpoint in the database, or configure it in your .env file.")
+    raise ValueError("No AI endpoint configured. Please assign one to the user or set a default AI endpoint in the database.")
 
 
 async def _call_ai_service(

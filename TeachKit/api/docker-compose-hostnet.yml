@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:13
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    environment:
+      - POSTGRES_DB=readability_db
+      - POSTGRES_USER=readability_user
+      - POSTGRES_PASSWORD=readability_password
+    ports:
+      - "5432:5432"
+
+  api:
+    build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    network_mode: "host"
+    extra_hosts:
+      - "db:127.0.0.1"
+    environment:
+      - DATABASE_URL=postgresql://readability_user:readability_password@db/readability_db
+      - JWT_SECRET_KEY=your-super-secret-key-please-change-this
+      - JWT_ALGORITHM=HS256
+volumes:
+  postgres_data:
