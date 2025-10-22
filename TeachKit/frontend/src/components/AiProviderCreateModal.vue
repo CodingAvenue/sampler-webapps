@@ -99,7 +99,7 @@ const handleSave = async () => {
     providerDataToSend.additional_data = parsedAdditionalData;
 
     // The API endpoint for creating a provider is assumed to be /ai-providers/
-    await apiClient.post('/ai-providers/', providerDataToSend);
+    await apiClient.post('/ai-providers', providerDataToSend);
     emit('provider-added');
   } catch (error) {
     if (error instanceof SyntaxError) {

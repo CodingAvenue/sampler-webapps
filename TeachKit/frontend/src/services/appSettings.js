@@ -7,7 +7,7 @@ const appSettingsService = {
    */
   async getAiProviders() {
     try {
-      const response = await apiClient.get('/ai-providers/');
+      const response = await apiClient.get('/ai-providers');
       return response.data;
     } catch (error) {
       console.error('Error fetching AI providers:', error);

@@ -61,7 +61,7 @@ def get_story_for_user(
         detail="You do not have permission to access this resource"
     )
 
-@router.post("/", response_model=schemas.StoryResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=schemas.StoryResponse, status_code=status.HTTP_201_CREATED)
 def create_story(
     story_request: schemas.StoryCreateRequest,
     db: Session = Depends(get_db),
@@ -89,7 +89,7 @@ def create_story(
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
-@router.get("/", response_model=List[schemas.StoryDetail])
+@router.get("", response_model=List[schemas.StoryDetail])
 def get_my_stories(current_user: models.User = Depends(get_current_user)):
     """Retrieves all stories for the currently authenticated user."""
     return current_user.stories

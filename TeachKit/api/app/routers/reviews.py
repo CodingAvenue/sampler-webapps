@@ -34,7 +34,7 @@ def get_review_for_user(
 
     return review
 
-@router.post("/", response_model=schemas.AssessmentReview, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=schemas.AssessmentReview, status_code=status.HTTP_201_CREATED)
 def create_assessment_review(
     review_create: schemas.AssessmentReviewCreate,
     db: Session = Depends(get_db),
@@ -65,7 +65,7 @@ def create_assessment_review(
     db.refresh(db_review)
     return db_review
 
-@router.get("/", response_model=List[schemas.AssessmentReview])
+@router.get("", response_model=List[schemas.AssessmentReview])
 def get_all_reviews(
     is_pending: bool = None,
     db: Session = Depends(get_db),

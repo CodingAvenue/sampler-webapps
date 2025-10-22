@@ -30,7 +30,7 @@ def get_group_for_owner_or_admin(
         )
     return group
 
-@router.post("/", response_model=schemas.Group, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=schemas.Group, status_code=status.HTTP_201_CREATED)
 def create_group(
     group_create: schemas.GroupCreate,
     db: Session = Depends(get_db),
@@ -50,7 +50,7 @@ def create_group(
     db.refresh(db_group)
     return db_group
 
-@router.get("/", response_model=List[schemas.Group])
+@router.get("", response_model=List[schemas.Group])
 def get_all_groups(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)

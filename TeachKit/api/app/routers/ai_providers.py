@@ -25,7 +25,7 @@ def _handle_default_endpoint(db: Session, endpoint_to_set: models.AIEndpoint):
             current_default.is_default = False
             db.add(current_default)
 
-@router.post("/", response_model=schemas.AIEndpoint, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=schemas.AIEndpoint, status_code=status.HTTP_201_CREATED)
 def create_ai_endpoint(
     endpoint: schemas.AIEndpointCreate,
     db: Session = Depends(get_db)
@@ -48,7 +48,7 @@ def create_ai_endpoint(
     db.refresh(db_endpoint)
     return db_endpoint
 
-@router.get("/", response_model=List[schemas.AIEndpoint])
+@router.get("", response_model=List[schemas.AIEndpoint])
 def get_ai_endpoints(db: Session = Depends(get_db)):
     """
     Retrieves a list of all AI service endpoints. Only accessible by administrators.

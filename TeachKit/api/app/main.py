@@ -37,7 +37,7 @@ api_router.include_router(groups.router)
 
 app.include_router(api_router)
 
-@app.get("/")
+@app.get("")
 def read_root():
     """A simple root endpoint to confirm the API is running."""
     return {"message": "Welcome to the TeachKit API"}

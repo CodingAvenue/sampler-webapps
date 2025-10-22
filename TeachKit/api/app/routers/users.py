@@ -12,7 +12,7 @@ router = APIRouter(
     tags=["Users"],
 )
 
-@router.post("/", response_model=schemas.UserInDB, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=schemas.UserInDB, status_code=status.HTTP_201_CREATED)
 def create_user(user: schemas.UserCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     """
     Creates a new user.
@@ -49,7 +49,7 @@ def create_user(user: schemas.UserCreate, db: Session = Depends(get_db), current
     db.refresh(db_user)
     return db_user
 
-@router.get("/", response_model=List[schemas.UserInDB])
+@router.get("", response_model=List[schemas.UserInDB])
 def get_users(
     db: Session = Depends(get_db),
     admin: schemas.UserInDB = Depends(get_current_admin),

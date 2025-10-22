@@ -19,7 +19,7 @@ class AssessmentStatus(str, Enum):
     COMPLETED = "completed"
     OPEN = "open"
 
-@router.post("/", response_model=schemas.Assessment, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=schemas.Assessment, status_code=status.HTTP_201_CREATED)
 def start_new_assessment(
     assessment_create: schemas.AssessmentCreate,
     db: Session = Depends(get_db),
@@ -69,7 +69,7 @@ def delete_assessment(
     db.delete(db_assessment)
     db.commit()
 
-@router.get("/", response_model=List[schemas.Assessment])
+@router.get("", response_model=List[schemas.Assessment])
 def get_my_assessments(
     status: AssessmentStatus = AssessmentStatus.ALL,
     db: Session = Depends(get_db),
