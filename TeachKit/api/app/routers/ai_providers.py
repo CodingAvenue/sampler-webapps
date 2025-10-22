@@ -107,6 +107,30 @@ def delete_ai_endpoint(endpoint_id: int, db: Session = Depends(get_db)):
     db.commit()
     return
 
+@router.post("/{endpoint_id}/set-default", response_model=schemas.AIEndpoint)
+def set_default_ai_endpoint(
+    endpoint_id: int,
+    db: Session = Depends(get_db)
+):
+    """
+    Sets a specific AI endpoint as the system-wide default.
+    Any other endpoint currently set as default will be unset.
+    Only accessible by administrators.
+    """
+    db_endpoint = db.query(models.AIEndpoint).filter(models.AIEndpoint.id == endpoint_id).first()
+    if db_endpoint is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="AI endpoint not found.")
+
+    if db_endpoint.is_default:
+        return db_endpoint
+
+    db_endpoint.is_default = True
+    _handle_default_endpoint(db, db_endpoint)
+
+    db.commit()
+    db.refresh(db_endpoint)
+    return db_endpoint
+
 @router.post("/assign-user", response_model=schemas.UserInDB)
 def assign_ai_provider_to_user(
     assignment: schemas.AIProviderUserAssignment,

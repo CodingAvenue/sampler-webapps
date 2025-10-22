@@ -1,7 +1,10 @@
 <template>
   <div class="container">
     <!-- User Profile Details -->
-    <h2 v-if="user">Hello {{user.username}}!</h2>
+    <div class="profile-header">
+      <h2 v-if="user">Hello {{user.username}}!</h2>
+      <button v-if="user" @click="showSettingsModal = true" class="btn">User Settings</button>
+    </div>
 
     <div v-if="user">
       <div class="profile-details">
@@ -61,6 +64,13 @@
       @close="handleCloseAssignGroupsModal"
       @groups-updated="handleGroupsUpdated"
     />
+
+    <UserSettingsModal
+      v-if="showSettingsModal && user"
+      :user="user"
+      @close="showSettingsModal = false"
+      @user-updated="handleSettingsUpdated"
+    />
   </div>
 </template>
 
@@ -77,6 +87,7 @@ import UserStoryExplorer from '@/components/UserStoryExplorer.vue';
 import UserGroups from '@/components/UserGroups.vue';
 import UserAssessmentReviews from '@/components/UserAssessmentReviews.vue';
 import StoryEditModal from '@/components/StoryEditModal.vue';
+import UserSettingsModal from '@/components/UserSettingsModal.vue';
 import StoryAssignGroupsModal from '@/components/StoryAssignGroupsModal.vue';
 
 const authStore = useAuthStore();
@@ -95,6 +106,7 @@ const showStoryEditModal = ref(false);
 const editingStory = ref(null);
 const showAssignGroupsModal = ref(false);
 const storyToAssignGroups = ref(null);
+const showSettingsModal = ref(false);
 
 const isExplorer = computed(() => user.value?.role === 'explorer');
 
@@ -203,6 +215,14 @@ const handleStoryUpdated = (updatedStory) => {
   setTimeout(() => {
     if (message.value === 'Story updated successfully.') message.value = '';
   }, 3000);
+};
+
+const handleSettingsUpdated = () => {
+  // Log user out after a short delay to allow them to see the success message.
+  setTimeout(() => {
+    showSettingsModal.value = false;
+    authStore.logout();
+  }, 1500);
 };
 
 const handleAssignGroups = (story) => {
@@ -314,5 +334,11 @@ const handleDeleteGroup = async (groupId) => {
 .profile-details p {
   margin: 0.5rem 0;
   font-size: 1.1rem;
+}
+.profile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
 }
 </style>

@@ -6,6 +6,7 @@ import UserManagementPage from '@/views/UserManagementPage.vue'
 import UserProfilePage from '@/views/UserProfilePage.vue'
 import QuestionGeneratorPage from '@/views/QuestionGeneratorPage.vue'
 import StoryExplorationPage from '@/views/StoryExplorationPage.vue'
+import AppSettingsPage from '@/views/AppSettingsPage.vue'
 import GroupEditorPage from '@/views/GroupEditorPage.vue'
 import AssessmentReviewPage from '@/views/AssessmentReviewPage.vue'
 
@@ -53,6 +54,12 @@ const router = createRouter({
       name: 'group-edit',
       component: GroupEditorPage,
       meta: { requiresAuth: true } // Add role check if needed
+    },
+    {
+      path: '/app-settings',
+      name: 'app-settings',
+      component: AppSettingsPage,
+      meta: { requiresAuth: true, requiresAdmin: true }
     },
     {
       path: '/explore/:id/assessment/:assessmentId',

@@ -2,7 +2,10 @@
   <div class="modal-overlay" @click.self="$emit('close')">
     <div class="modal-content">
       <button class="close-button" @click="$emit('close')">&times;</button>
-      <h2>Question Generator Sampler</h2>
+      <h2>
+        Question Generator Sampler 
+        <span v-if="provider_name" class="provider-badge">{{ provider_name }}</span>
+      </h2>
       <p>
         Enter a prompt to get a sample response from our AI. This is a limited preview for
         unauthenticated users.
@@ -37,6 +40,18 @@
 import { ref } from 'vue';
 import aiService from '@/services/ai';
 
+const props = defineProps({
+  provider_name: {
+    type: String,
+    default: null,
+  },
+
+  provider_id: {
+    type: Number,
+    default: null,
+  },
+});
+
 defineEmits(['close']);
 
 const promptInput = ref('');
@@ -56,7 +71,7 @@ const handleGenerate = async () => {
 
   try {
     // Assuming the service returns an object with a 'response' property
-    const responseData = await aiService.sample(promptInput.value);
+    const responseData = await aiService.sample(promptInput.value, props.provider_id);
     aiResponse.value = responseData; // Adjust if API returns a different structure
     message.value = 'Response generated. For full access, please log in.';
   } catch (error) {
@@ -155,5 +170,21 @@ const handleGenerate = async () => {
 .ai-response-text {
   white-space: pre-wrap; /* To preserve formatting from AI response */
   margin-top: var(--spacing-2);
+}
+
+.provider-badge {
+  display: inline-block;
+  padding: 0.25em 0.6em;
+  font-size: 75%;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: 0.375rem;
+  background-color: #e9ecef;
+  color: #495057;
+  margin-left: 0.5rem;
+  text-transform: capitalize;
 }
 </style>

@@ -1,5 +1,6 @@
 import json
 import httpx
+import asyncio
 from typing import List, Optional, Dict, Any, Union
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
@@ -30,35 +31,51 @@ def get_ai_endpoint(db: Session, user: Optional[models.User] = None) -> models.A
 
 async def _call_ai_service(
     prompt: str,
-    endpoint: models.AIEndpoint
+    endpoint: models.AIEndpoint,
+    retries: int = 3,
+    backoff_factor: float = 0.5
 ) -> Dict[str, Any]:
     """
-    A generic helper to call the external AI service with a given prompt.
+    A generic helper to call the external AI service with a given prompt,
+    with added resilience through retries on transient errors.
     """
-    # Increased timeout to handle potentially long-running AI generation
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    last_exception = None
+    for attempt in range(retries):
         try:
-            payload = {
-                "model": endpoint.model,
-                "prompt": prompt,
-                "stream": False,
-                "format": "json"
-            }
-            api_url = f"http://{endpoint.host}:{endpoint.port}{endpoint.api_endpoint}"
-            response = await client.post(api_url, json=payload)
-            response.raise_for_status()
-            data = response.json()
+            # Increased timeout to handle potentially long-running AI generation
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                payload = {
+                    "model": endpoint.model,
+                    "prompt": prompt,
+                    "stream": False,
+                    "format": "json"
+                }
+                api_url = f"http://{endpoint.host}:{endpoint.port}{endpoint.api_endpoint}"
+                response = await client.post(api_url, json=payload)
+                response.raise_for_status()
+                data = response.json()
 
-            # When using format: "json", Ollama returns a JSON string in the 'response' field.
-            # This string needs to be parsed.
-            response_str = data.get("response", "{}")
-            return json.loads(response_str)
+                # When using format: "json", Ollama returns a JSON string in the 'response' field.
+                # This string needs to be parsed.
+                response_str = data.get("response", "{}")
+                return json.loads(response_str)
+
         except httpx.RequestError as e:
-            raise ConnectionError(f"Failed to connect to AI service: {e}")
+            last_exception = ConnectionError(f"Failed to connect to AI service: {e}")
         except httpx.HTTPStatusError as e:
-            raise ValueError(f"AI service returned an error: {e.response.status_code} - {e.response.text}")
+            # Retry on 5xx server errors, but fail immediately on 4xx client errors
+            if e.response.status_code >= 500:
+                last_exception = ValueError(f"AI service returned a server error: {e.response.status_code} - {e.response.text}")
+            else:
+                raise ValueError(f"AI service returned a client error: {e.response.status_code} - {e.response.text}")
         except (ValueError, KeyError, json.JSONDecodeError) as e:
+            # Do not retry on malformed responses, as it's likely a persistent issue with the prompt or AI model config
             raise ValueError(f"Invalid response from AI service: {e}")
+
+        if attempt < retries - 1:
+            await asyncio.sleep(backoff_factor * (2 ** attempt))
+
+    raise last_exception
 
 
 async def generate_short_answer_questions(
@@ -133,13 +150,15 @@ async def generate_questions(
     limit: int,
     db: Session,
     user: Optional[models.User] = None,
+    endpoint: Optional[models.AIEndpoint] = None,
     focus_words: Optional[List[str]] = None,
     grade_level: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """
     Dispatches to the correct question generation function based on question_type.
     """
-    endpoint = get_ai_endpoint(db, user)
+    if not endpoint:
+        endpoint = get_ai_endpoint(db, user)
 
     if question_type == "short_answer":
         return await generate_short_answer_questions(text, limit, endpoint, focus_words, grade_level)

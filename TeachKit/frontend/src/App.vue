@@ -36,18 +36,17 @@ const handleSettingsUpdated = () => {
       <div class="nav-actions">
         <nav>
           <RouterLink to="/profile">Profile</RouterLink>
-          <a href="#" @click.prevent="showSettingsModal = true">Settings</a>
           <RouterLink v-if="authStore.isAdmin" to="/users">User Management</RouterLink>
+          <RouterLink v-if="authStore.isAdmin" to="/app-settings">App Settings</RouterLink>
           <button @click="handleLogout" class="logout">Logout</button>
         </nav>
         <button @click="isMenuOpen = !isMenuOpen" class="burger-menu" aria-label="Toggle menu">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
         </button>
         <div v-if="isMenuOpen" class="dropdown-menu" @mouseleave="isMenuOpen = false">
-          <nav>
-            <a href="#" @click.prevent="showSettingsModal = true; isMenuOpen = false">Settings</a>
-            <RouterLink to="/profile" @click="isMenuOpen = false">Profile</RouterLink>
-          </nav>
+          <RouterLink to="/profile" @click="isMenuOpen = false">Profile</RouterLink>
+          <RouterLink v-if="authStore.isAdmin" to="/users" @click="isMenuOpen = false">User Management</RouterLink>
+          <RouterLink v-if="authStore.isAdmin" to="/app-settings" @click="isMenuOpen = false">App Settings</RouterLink>
           <hr />
           <button @click="handleLogout" class="logout">Logout</button>
         </div>
@@ -92,13 +91,6 @@ nav {
   gap: var(--spacing-4);
   font-size: 1rem;
 }
-.nav-actions nav {
-  display: none;
-  align-items: center;
-  gap: var(--spacing-4);
-}
-
-
 nav a.router-link-exact-active {
   color: var(--color-primary);
   font-weight: 600;
@@ -177,10 +169,6 @@ nav a:hover {
 
 @media (min-width: 768px) {
   nav {
-    display: flex;
-  }
-
-  .nav-actions nav {
     display: flex;
   }
 
