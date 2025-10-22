@@ -1,9 +1,12 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from .routers import auth, users, readability, ai, stories, assessments, ai_providers, reviews, groups
 
 # Initialize the FastAPI application
 app = FastAPI()
+
+# Create a router to prefix all API routes
+api_router = APIRouter(prefix="/api")
 
 # --- CORS Middleware ---
 # This allows the frontend to communicate with the API.
@@ -22,15 +25,17 @@ app.add_middleware(
 )
 
 # Include the routers from the different modules
-app.include_router(auth.router)
-app.include_router(users.router)
-app.include_router(readability.router)
-app.include_router(stories.router)
-app.include_router(ai.router)
-app.include_router(assessments.router)
-app.include_router(ai_providers.router)
-app.include_router(reviews.router)
-app.include_router(groups.router)
+api_router.include_router(auth.router)
+api_router.include_router(users.router)
+api_router.include_router(readability.router)
+api_router.include_router(stories.router)
+api_router.include_router(ai.router)
+api_router.include_router(assessments.router)
+api_router.include_router(ai_providers.router)
+api_router.include_router(reviews.router)
+api_router.include_router(groups.router)
+
+app.include_router(api_router)
 
 @app.get("/")
 def read_root():

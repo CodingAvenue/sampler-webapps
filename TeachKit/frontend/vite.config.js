@@ -76,13 +76,13 @@ export default defineConfig({
     }
   },
   server: {
+    host: true, // Expose the server to the network
+    allowedHosts: ['tk.mangga.cc'],
     proxy: {
       // Proxying API requests to avoid CORS issues during development
       '/api': {
         target: 'http://localhost:8000', // Replace with your backend server URL
         changeOrigin: true,
-        // If your backend doesn't expect the /api prefix, you can rewrite the path:
-        // rewrite: (path) => path.replace(/^\\/api/, ''),
       },
     }
   }
