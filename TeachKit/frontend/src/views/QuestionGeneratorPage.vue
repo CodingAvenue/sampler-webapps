@@ -19,14 +19,6 @@
       <div v-if="remainingQuestions > 0">
         <div class="generation-options">
           <div class="form-group">
-            <label for="question-type">Question Type:</label>
-            <select id="question-type" v-model="selectedQuestionType">
-              <option v-for="option in questionTypeOptions" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select>
-          </div>
-          <div class="form-group">
             <label for="num-questions">Number of Questions to Generate:</label>
             <input type="number" id="num-questions" v-model.number="numQuestions" min="1" :max="remainingQuestions" />
           </div>
@@ -97,11 +89,6 @@ const gradeLevelOptions = [
   { label: '7th - 8th Grade', value: '7-8' },
   { label: '9th - 10th Grade', value: '9-10' },
   { label: '11th - 12th Grade', value: '11-12' },
-];
-
-const questionTypeOptions = [
-  { label: 'Short Answer', value: 'short_answer' },
-  { label: 'Multiple Choice', value: 'multiple_choice' },
 ];
 
 const questionHardLimit = computed(() => authStore.user?.question_hard_limit ?? 10);
