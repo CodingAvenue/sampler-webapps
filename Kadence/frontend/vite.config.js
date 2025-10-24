@@ -11,9 +11,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
       manifest: {
-        name: 'TeachKit',
-        short_name: 'TeachKit',
-        description: 'A teaching toolkit for educators',
+        name: 'Kadence',
+        short_name: 'Kadence',
+        description: 'Teach Assess Mentor Repeat',
         theme_color: '#ffffff',
         background_color: '#ffffff',
         display: 'standalone',

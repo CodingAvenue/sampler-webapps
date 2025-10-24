@@ -32,7 +32,7 @@ const handleSettingsUpdated = () => {
 <template>
   <header v-if="authStore.isAuthenticated">
     <div class="wrapper">
-      <RouterLink to="/" class="logo">TeachKit</RouterLink>
+      <RouterLink to="/" class="logo">Kadence</RouterLink>
       <div class="nav-actions">
         <nav>
           <RouterLink to="/profile">Profile</RouterLink>

@@ -28,7 +28,7 @@ const handleLogin = async () => {
   <div class="login-page">
     <div class="login-container">
       <div class="image-pane">
-        <img src="@/assets/TeachKit.png" alt="TeachKit branding" />
+        <img src="@/assets/Kadence.png" alt="Kadence branding" />
       </div>
       <div class="form-pane">
         <h2>Login</h2>
