@@ -1,7 +1,7 @@
 import apiClient from './api';
 
 const readabilityService = {
-  async getReadabilityScore(text) {
+  async createStory(text) {
     try {
       const response = await apiClient.post(`/stories`, { text: text });
       return response.data;

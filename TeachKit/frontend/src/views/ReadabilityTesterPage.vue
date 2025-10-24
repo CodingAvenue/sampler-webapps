@@ -1,11 +1,15 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { RouterLink } from 'vue-router';
+import { useRouter } from 'vue-router';
 import readabilityService from '@/services/readability';
 import { useAuthStore } from '@/stores/auth';
 
 const textInput = ref('');
 const authStore = useAuthStore();
+const router = useRouter();
+const isLoadingScores = ref(false);
+const isSavingStory = ref(false);
+const isStorySaved = ref(false);
 const scores = ref(null);
 const message = ref('');
 
@@ -78,28 +82,52 @@ const processedScores = computed(() => {
   });
 });
 
-const isSubmitDisabled = computed(() => {
+const isTestButtonDisabled = computed(() => {
   return textInput.value.trim().length < 100;
 });
 
-const handleTest = async () => {
-  if (isSubmitDisabled.value) {
-    message.value = 'Please enter at least 100 characters to create a story and test readability.';
+const handleTestReadability = async () => {
+  if (isTestButtonDisabled.value) {
+    message.value = 'Please enter at least 100 characters to test readability.';
     return;
   }
+  isLoadingScores.value = true;
   message.value = 'Calculating scores...';
   scores.value = null;
 
   try {
-    const response = await readabilityService.getReadabilityScore(textInput.value);
-    scores.value = response.scores;
-    message.value = response.message;
+    const response = await readabilityService.sampleReadabilityScore(textInput.value);
+    scores.value = response;
+    message.value = 'Scores calculated and ready for review. You can now save the story or continue editing.';
   } catch (error) {
     if (error.response && error.response.status === 401) {
       authStore.logout();
     } else {
       message.value = 'Failed to get scores. Please try again.';
     }
+  } finally {
+    isLoadingScores.value = false;
+  }
+};
+
+const handleSaveStory = async () => {
+  isSavingStory.value = true;
+  message.value = 'Saving story...';
+  try {
+    const response = await readabilityService.createStory(textInput.value);
+    isStorySaved.value = true;
+    message.value = response.message || 'Story saved successfully!';
+    setTimeout(() => {
+      router.push('/profile');
+    }, 1500);
+  } catch (error) {
+    if (error.response && error.response.status === 401) {
+      authStore.logout();
+    } else {
+      message.value = error.response?.data?.message || 'Failed to save story. Please try again.';
+    }
+  } finally {
+    isSavingStory.value = false;
   }
 };
 
@@ -115,19 +143,21 @@ const handleReset = () => {
     <h2>Submission Creator & Readability Tester</h2>
     <div class="form-group">
       <label for="text-input">Enter text to analyze:</label>
-      <textarea id="text-input" v-model="textInput" rows="10" placeholder="Enter at least 100 characters of text to analyze..." :disabled="!!scores"></textarea>
+      <textarea id="text-input" v-model="textInput" rows="10" placeholder="Enter at least 100 characters of text to analyze..." :disabled="isStorySaved"></textarea>
     </div>
 
-    <div v-if="!scores" class="action-buttons">
-      <button class="create-and-test-btn" @click="handleTest" :disabled="isSubmitDisabled">
-        Create Story & Test Readability
-      </button>  
-      <RouterLink to="/profile" class="btn">View Stories in Profile</RouterLink>
+    <div class="action-buttons">
+      <button class="btn-primary" @click="handleTestReadability" :disabled="isTestButtonDisabled || isLoadingScores || isStorySaved">
+        {{ isLoadingScores ? 'Calculating...' : 'Test Readability' }}
+      </button>
+      <button v-if="scores && !isStorySaved" class="btn-success" @click="handleSaveStory" :disabled="isSavingStory">
+        {{ isSavingStory ? 'Saving...' : 'Save Story' }}
+      </button>
     </div>
-    <div v-else class="action-buttons">
-      <button class="btn" @click="handleReset">Create Another Story</button>
-      <RouterLink to="/profile" class="btn">View Stories in Profile</RouterLink>
-    </div>
+
+    <p v-if="message" class="status-message" :class="{ 'success': message.includes('success') || message.includes('calculated') }">
+      {{ message }}
+    </p>
 
     <div v-if="scores" class="results-container">
       <h3>Results:</h3>
@@ -149,7 +179,6 @@ const handleReset = () => {
       </ul>
     </div>
 
-    <p v-if="message" class="status-message">{{ message }}</p>
   </div>
 </template>
 
@@ -203,18 +232,25 @@ const handleReset = () => {
   transition: width 0.5s ease-in-out;
 }
 
-.create-and-test-btn {
+.btn-primary {
   font-size: 1.2rem;
   padding: 10px 20px;
 }
 
-.action-buttons .btn {
-  font-size: 1rem;
+.btn-success {
+  font-size: 1.2rem;
   padding: 10px 20px;
+  background-color: #5cb85c;
+  border-color: #5cb85c;
 }
 
-.create-and-test-btn:disabled {
+.btn-primary:disabled, .btn-success:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.status-message.success {
+  color: #5cb85c;
+}
+
 </style>
