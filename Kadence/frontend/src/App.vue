@@ -4,10 +4,12 @@ import { onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '@/stores/auth';
 import UserSettingsModal from '@/components/UserSettingsModal.vue';
+import BrandingModal from '@/components/BrandingModal.vue';
 
 const authStore = useAuthStore();
 const { user } = storeToRefs(authStore);
 const isMenuOpen = ref(false);
+const showBrandingModal = ref(false);
 
 onMounted(() => {
   // Check for an existing token on app load
@@ -32,7 +34,7 @@ const handleSettingsUpdated = () => {
 <template>
   <header v-if="authStore.isAuthenticated">
     <div class="wrapper">
-      <RouterLink to="/" class="logo">Kadence</RouterLink>
+      <button @click="showBrandingModal = true" class="logo-btn logo">Kadence</button>
       <div class="nav-actions">
         <nav>
           <RouterLink to="/profile">Profile</RouterLink>
@@ -62,6 +64,11 @@ const handleSettingsUpdated = () => {
     @close="showSettingsModal = false"
     @user-updated="handleSettingsUpdated"
   />
+
+  <BrandingModal
+    v-if="showBrandingModal"
+    @close="showBrandingModal = false"
+  />
 </template>
 
 <style scoped>
@@ -84,6 +91,14 @@ header {
   font-weight: 700;
   color: var(--color-dark);
   text-decoration: none;
+}
+
+.logo-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
 }
 
 nav {
