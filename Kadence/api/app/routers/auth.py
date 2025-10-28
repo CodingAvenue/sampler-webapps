@@ -20,7 +20,7 @@ def login_for_access_token(form_data: schemas.LoginRequest, db: Session = Depend
             detail="Incorrect username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    access_token_expires = timedelta(days=1.5)
+    access_token_expires = timedelta(minutes=30) # Re-enabling a shorter, more secure timeout
     access_token = auth.create_access_token(
         data={"sub": user.username}, expires_delta=access_token_expires
     )
