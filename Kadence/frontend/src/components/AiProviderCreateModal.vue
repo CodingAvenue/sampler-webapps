@@ -67,7 +67,7 @@ const isSaving = ref(false);
 const errorMessage = ref('');
 const additionalDataHint = JSON.stringify({
   "custom_headers": {
-    "Authorization": "Bearer YOUR_API_KEY"
+    "Authorization": "{api_key}"
   },
   "response_data_path": ["content", 0, "text"],
   "payload_template": {

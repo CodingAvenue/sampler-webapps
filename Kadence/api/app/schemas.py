@@ -245,6 +245,7 @@ class AIEndpointBase(BaseModel):
     port: int
     api_endpoint: str
     model: str
+    api_key: Optional[str] = None
     is_default: bool = False
     additional_data: Optional[dict] = None
 
@@ -257,6 +258,7 @@ class AIEndpointUpdate(BaseModel):
     port: Optional[int] = None
     api_endpoint: Optional[str] = None
     model: Optional[str] = None
+    api_key: Optional[str] = None
     is_default: Optional[bool] = None
     additional_data: Optional[dict] = None
 

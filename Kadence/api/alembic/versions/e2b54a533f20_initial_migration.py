@@ -120,6 +120,7 @@ def upgrade():
     sa.Column('port', sa.Integer(), nullable=False),
     sa.Column('api_endpoint', sa.String(), nullable=False),
     sa.Column('model', sa.String(), nullable=False),
+    sa.Column('api_key', sa.String(), nullable=True),
     sa.Column('is_default', sa.Boolean(), nullable=False),
     sa.Column('additional_data', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True),

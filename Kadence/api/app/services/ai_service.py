@@ -43,7 +43,16 @@ async def _call_ai_service(
 
     headers = {}
     if endpoint.additional_data and "custom_headers" in endpoint.additional_data:
-        headers = endpoint.additional_data["custom_headers"]
+        # Make a copy to avoid modifying the original data
+        headers = endpoint.additional_data["custom_headers"].copy()
+        if endpoint.api_key:
+            # Replace placeholder in custom headers if it exists
+            for key, value in headers.items():
+                if isinstance(value, str) and "{api_key}" in value:
+                    headers[key] = value.replace("{api_key}", endpoint.api_key)
+    elif endpoint.api_key:
+        # Fallback to default Bearer token authentication
+        headers["Authorization"] = f"Bearer {endpoint.api_key}"
 
     for attempt in range(retries):
         try:

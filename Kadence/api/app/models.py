@@ -202,6 +202,7 @@ class AIEndpoint(Base):
     port = Column(Integer, nullable=False)
     api_endpoint = Column(String, nullable=False)
     model = Column(String, nullable=False)
+    api_key = Column(String, nullable=True) # For API keys, etc.
     is_default = Column(Boolean, default=False, nullable=False)
     additional_data = Column(JSONB, nullable=True) # For any extra configuration
     created_at = Column(DateTime(timezone=True), server_default=func.now())
